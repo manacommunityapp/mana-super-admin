@@ -1,13 +1,22 @@
-# Mana Platform Admin
+# Mana Super Admin
 
-Independent React + TypeScript portal for the Mana ecosystem.
+Platform administration UI for authorised Mana super administrators.
+
+## Available protected workflows
+
+- Current-month business and revenue overview.
+- Communities, organisations and users directories.
+- Read-only role and menu permission matrix.
+- Community SaaS subscription list and create/update workflow.
+- Platform-wide read-only audit log search with filters and daily counts.
+- Shared cookie-based sign-in, session restoration and portal access gate.
+
+Subscription mutations call the backend's Super Admin-only API. The UI limits
+billing periods and statuses to backend-supported values and does not allow a
+subscription to be reassigned to another community while editing.
 
 ## Local development
 
-From the frontend workspace root after installing pnpm dependencies:
-
-```sh
-pnpm --filter '@mana/super-admin' dev
-```
-
-This repository starts as a clean shell. Complete page-level route, component, API, auth, permission, and tenant inventory before migrating production routes. Backend authorization remains authoritative.
+Install the shared Mana packages from the workspace/package registry, set
+`VITE_API_BASE_URL` in `.env.local`, then run `npm run dev`. The portal's
+standalone dependencies have not yet been installed in this checkout.
