@@ -20,3 +20,5 @@ subscription to be reassigned to another community while editing.
 Install the shared Mana packages from the workspace/package registry, set
 `VITE_API_BASE_URL` in `.env.local`, then run `npm run dev`. The portal's
 standalone dependencies have not yet been installed in this checkout.
+
+- `/settings` — read-only canonical module catalog, aliases and stored configuration for a selected community, behind the strict Super Admin workspace gate. The view does not initialize module rows or change feature access. Privileged module toggles need central audit coverage before extraction.
