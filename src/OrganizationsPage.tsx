@@ -1,21 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createPlatformAdminApi, type PlatformOrganizationSummary } from '@manacommunityapp/api-sdk';
-import { Badge, Card, CardContent, DataTable, EmptyState, PageHeader, Spinner, type DataTableColumn } from '@manacommunityapp/ui-kit';
+import { Badge, Button, Card, CardContent, DataTable, EmptyState, PageHeader, Spinner, type DataTableColumn } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
+import { useRemoteDirectory } from './lib/useRemoteDirectory';
+import DirectoryControls from './DirectoryControls';
 
 const platformApi = createPlatformAdminApi(api);
+const loadOrganizations = () => platformApi.getOrganizations();
 export default function OrganizationsPage() {
-  const [organizations, setOrganizations] = useState<PlatformOrganizationSummary[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    let active = true;
-    platformApi.getOrganizations()
-      .then((result) => { if (active) { setOrganizations(result); setError(''); } })
-      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : 'Could not load platform organisations.'); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, []);
+  const { state, reload } = useRemoteDirectory(loadOrganizations);
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState('all');
+  const organizations = state.status === 'ready' ? state.data : [];
+  const filtered = organizations.filter((org) => (status === 'all' || Boolean(org.active) === (status === 'active')) &&
+    [org.name, org.code, org.tier].filter(Boolean).join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   const columns: DataTableColumn<PlatformOrganizationSummary>[] = [
     { key: 'name', header: 'Organisation', cell: (org) => <span className="font-medium">{org.name}</span> },
     { key: 'code', header: 'Code', cell: (org) => org.code || '—' },
@@ -24,10 +22,11 @@ export default function OrganizationsPage() {
   ];
   return (
     <div className="space-y-5">
-      <PageHeader title="Organisations" description={`${organizations.length} platform organisations.`} />
-      {error ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
+      <PageHeader title="Organisations" description={state.status === 'ready' ? `${filtered.length} of ${organizations.length} platform organisations shown.` : 'Platform organisation directory.'} actions={<Button variant="outline" disabled={state.status === 'loading'} onClick={reload}>{state.status === 'error' ? 'Retry' : 'Refresh'}</Button>} />
+      <DirectoryControls query={query} status={status} onQuery={setQuery} onStatus={setStatus} label="Search organisations" />
+      {state.status === 'error' ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{state.message}</p> : null}
       <Card><CardContent className="p-0">
-        {loading ? <div className="grid min-h-40 place-items-center"><Spinner label="Loading platform organisations" /></div> : <DataTable caption="Platform organisation directory" columns={columns} rows={organizations} getRowId={(org) => org.id} emptyState={<EmptyState title="No organisations found" description="The platform has no organisation records." />} />}
+        {state.status === 'loading' ? <div className="grid min-h-40 place-items-center"><Spinner label="Loading platform organisations" /></div> : state.status === 'error' ? <p className="p-6 text-sm text-slate-600">The organisation directory is unavailable. Use Retry to reload it.</p> : <DataTable caption="Platform organisation directory" columns={columns} rows={filtered} getRowId={(org) => org.id} emptyState={<EmptyState title="No organisations found" description={organizations.length ? 'No organisations match these filters.' : 'The platform has no organisation records.'} />} />}
       </CardContent></Card>
     </div>
   );

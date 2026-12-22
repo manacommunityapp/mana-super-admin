@@ -1,23 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createPlatformAdminApi, type MenuRolePermission } from '@manacommunityapp/api-sdk';
-import { Badge, Card, CardContent, DataTable, EmptyState, Input, PageHeader, Spinner, type DataTableColumn } from '@manacommunityapp/ui-kit';
+import { Badge, Button, Card, CardContent, DataTable, EmptyState, Input, PageHeader, Spinner, type DataTableColumn } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
+import { useRemoteDirectory } from './lib/useRemoteDirectory';
 
 const platformApi = createPlatformAdminApi(api);
+const loadPermissions = () => platformApi.getPermissions();
 function Grant({ enabled }: { enabled: boolean }) { return <Badge variant={enabled ? 'success' : 'outline'}>{enabled ? 'Yes' : 'No'}</Badge>; }
 export default function PermissionsPage() {
-  const [permissions, setPermissions] = useState<MenuRolePermission[]>([]);
+  const { state, reload } = useRemoteDirectory(loadPermissions);
+  const permissions = state.status === 'ready' ? state.data : [];
   const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    let active = true;
-    platformApi.getPermissions()
-      .then((result) => { if (active) { setPermissions(result); setError(''); } })
-      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : 'Could not load the role permission matrix.'); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, []);
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     return query ? permissions.filter((entry) => `${entry.roleName} ${entry.menuLabel} ${entry.menuKey}`.toLowerCase().includes(query)) : permissions;
@@ -32,11 +25,11 @@ export default function PermissionsPage() {
   ];
   return (
     <div className="space-y-5">
-      <PageHeader title="Permissions" description={`${filtered.length} role-menu grants shown.`} />
+      <PageHeader title="Permissions" description={state.status === 'ready' ? `${filtered.length} role-menu grants shown.` : 'Read-only role and menu permission matrix.'} actions={<Button variant="outline" disabled={state.status === 'loading'} onClick={reload}>{state.status === 'error' ? 'Retry' : 'Refresh'}</Button>} />
       <label className="block max-w-md space-y-1.5 text-sm font-medium">Filter roles and menus<Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search role, menu, or key" /></label>
-      {error ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
+      {state.status === 'error' ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{state.message}</p> : null}
       <Card><CardContent className="p-0">
-        {loading ? <div className="grid min-h-40 place-items-center"><Spinner label="Loading role permissions" /></div> : <DataTable caption="Role and menu permission matrix" columns={columns} rows={filtered} getRowId={(entry) => entry.id} emptyState={<EmptyState title="No permissions found" description="No role-menu grants match this filter." />} />}
+        {state.status === 'loading' ? <div className="grid min-h-40 place-items-center"><Spinner label="Loading role permissions" /></div> : state.status === 'error' ? <p className="p-6 text-sm text-slate-600">The permission matrix is unavailable. Use Retry to reload it.</p> : <DataTable caption="Role and menu permission matrix" columns={columns} rows={filtered} getRowId={(entry) => entry.id} emptyState={<EmptyState title="No permissions found" description="No role-menu grants match this filter." />} />}
       </CardContent></Card>
     </div>
   );
