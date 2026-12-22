@@ -1,5 +1,25 @@
 # Mana Super Admin
 
+Communities, Organisations, Users and the read-only Permissions matrix provide
+Refresh/Retry controls with distinct loading, failure and empty-result states.
+Obsolete responses are ignored after reload or navigation. Community and
+organisation search/status filters apply to the complete returned directory;
+user filters explicitly apply to the current server page of up to 50 accounts.
+User pagination returns to a valid page if the total page count shrinks.
+
+Subscriptions also provides Refresh/Retry. Add, Edit and Save controls are
+disabled until subscription records and community choices have loaded
+successfully, and while a save is running. Failed loads no longer appear as an
+empty subscription directory. Browser verification confirmed Add subscription
+is disabled when the backend directory request fails; no subscription was saved.
+
+Local TypeScript and production builds passed. Browser checks verified user
+directory retry, permission filter/clear behavior and directory navigation.
+The running local backend still rejects the platform directory summary routes
+with an ID conversion error. Successful directory-data checks need the backend
+containing the platform summary endpoints; frontend recovery does not resolve
+that server-side route mismatch.
+
 Platform administration UI for authorised Mana super administrators.
 
 ## Available protected workflows

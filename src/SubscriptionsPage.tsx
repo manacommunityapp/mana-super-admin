@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { createPlatformAdminApi, type PlatformCommunitySummary, type PlatformSubscription, type PlatformSubscriptionRequest, type PlatformSubscriptionStatus } from '@manacommunityapp/api-sdk';
 import { Badge, Button, Card, CardContent, DataTable, EmptyState, Input, PageHeader, Spinner, type DataTableColumn } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
@@ -17,33 +17,43 @@ export default function SubscriptionsPage() {
   const [error, setError] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const mounted = useRef(false);
+  const generation = useRef(0);
+  const mutation = useRef(false);
   const communityNames = useMemo(() => new Map(communities.map((community) => [community.id, community.name])), [communities]);
 
   async function refresh() {
+    if (!mounted.current) return;
+    const current = ++generation.current;
     setLoading(true);
+    setError('');
     try {
       const [subscriptions, directory] = await Promise.all([platformApi.getSubscriptions(), platformApi.getCommunities()]);
+      if (!mounted.current || current !== generation.current) return;
       setItems(subscriptions);
       setCommunities(directory);
       setError('');
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not load subscriptions.'); }
-    finally { setLoading(false); }
+      setLoadFailed(false);
+    } catch (cause) { if (mounted.current && current === generation.current) { setLoadFailed(true); setItems([]); setCommunities([]); setDraft(null); setError(cause instanceof Error ? cause.message : 'Could not load subscriptions.'); } }
+    finally { if (mounted.current && current === generation.current) setLoading(false); }
   }
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => { mounted.current = true; void refresh(); return () => { mounted.current = false; ++generation.current; }; }, []);
 
   function beginEdit(item?: PlatformSubscription) {
+    if (loading || loadFailed || mutation.current) return;
     setEditingId(item?.id ?? null);
     setDraft(item ? { communityId: String(item.communityId), externalReference: item.externalReference ?? '', planCode: item.planCode, planName: item.planName, recurringAmount: String(item.recurringAmount), billingPeriodMonths: String(item.billingPeriodMonths), status: item.status, currentPeriodStart: item.currentPeriodStart, currentPeriodEnd: item.currentPeriodEnd ?? '' } : emptyDraft());
   }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft) return;
+    if (!draft || loading || loadFailed || mutation.current) return;
     const request: PlatformSubscriptionRequest = { communityId: Number(draft.communityId), externalReference: draft.externalReference.trim() || null, planCode: draft.planCode.trim(), planName: draft.planName.trim(), recurringAmount: Number(draft.recurringAmount), billingPeriodMonths: Number(draft.billingPeriodMonths), status: draft.status, currentPeriodStart: draft.currentPeriodStart, currentPeriodEnd: draft.currentPeriodEnd || null };
     if (!request.communityId || !request.planCode || !request.planName || !request.currentPeriodStart || !Number.isFinite(request.recurringAmount) || request.recurringAmount < 0 || ![1, 3, 6, 12].includes(request.billingPeriodMonths)) { setError('Enter a community, plan, non-negative amount, start date, and billing period of 1, 3, 6, or 12 months.'); return; }
-    setSaving(true); setError('');
+    mutation.current = true; setSaving(true); setError('');
     try { if (editingId === null) await platformApi.createSubscription(request); else await platformApi.updateSubscription(editingId, request); setDraft(null); setEditingId(null); await refresh(); }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not save the subscription.'); }
-    finally { setSaving(false); }
+    finally { mutation.current = false; if (mounted.current) setSaving(false); }
   }
 
   const columns: DataTableColumn<PlatformSubscription>[] = [
@@ -52,21 +62,21 @@ export default function SubscriptionsPage() {
     { key: 'amount', header: 'Recurring amount', cell: (item) => `${item.recurringAmount.toFixed(2)} / ${item.billingPeriodMonths} mo` },
     { key: 'period', header: 'Current period', cell: (item) => `${item.currentPeriodStart} – ${item.currentPeriodEnd || 'Open'}` },
     { key: 'status', header: 'Status', cell: (item) => <Badge variant={statusVariant(item.status)}>{item.status.replace('_', ' ')}</Badge> },
-    { key: 'action', header: 'Action', cell: (item) => <Button variant="outline" size="sm" onClick={() => beginEdit(item)}>Edit</Button> },
+    { key: 'action', header: 'Action', cell: (item) => <Button variant="outline" size="sm" disabled={loading || saving || loadFailed} onClick={() => beginEdit(item)}>Edit</Button> },
   ];
   const field = (label: string, key: keyof Draft, type = 'text') => <label className="block space-y-1 text-sm font-medium">{label}<Input required={['communityId', 'planCode', 'planName', 'recurringAmount', 'currentPeriodStart'].includes(key)} type={type} step={key === 'recurringAmount' ? '0.01' : undefined} min={key === 'recurringAmount' ? '0' : undefined} value={draft?.[key] ?? ''} onChange={(event) => setDraft((current) => current ? { ...current, [key]: event.target.value } : current)} /></label>;
 
   return <div className="space-y-5">
-    <PageHeader title="Subscriptions" description="Manage community SaaS plans, billing periods, and subscription status." />
+    <PageHeader title="Subscriptions" description="Manage community SaaS plans, billing periods, and subscription status." actions={<Button variant="outline" disabled={loading || saving} onClick={() => void refresh()}>{loadFailed ? 'Retry' : 'Refresh'}</Button>} />
     {error ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
-    {draft ? <Card><CardContent className="space-y-4 p-5"><h2 className="font-semibold">{editingId === null ? 'Add subscription' : `Edit subscription ${editingId}`}</h2><form className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" onSubmit={(event) => void save(event)}>
+    {draft ? <Card><CardContent className="space-y-4 p-5"><h2 className="font-semibold">{editingId === null ? 'Add subscription' : `Edit subscription ${editingId}`}</h2><form onSubmit={(event) => void save(event)}><fieldset disabled={saving || loading || loadFailed} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       <label className="block space-y-1 text-sm font-medium">Community<select required disabled={editingId !== null} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 disabled:bg-slate-100" value={draft.communityId} onChange={(event) => setDraft({ ...draft, communityId: event.target.value })}><option value="">Select community</option>{communities.map((community) => <option key={community.id} value={community.id}>{community.name} (#{community.id})</option>)}</select></label>
       {field('Plan code', 'planCode')}{field('Plan name', 'planName')}{field('Recurring amount', 'recurringAmount', 'number')}
       <label className="block space-y-1 text-sm font-medium">Billing period<select className="w-full rounded-md border border-slate-300 bg-white px-3 py-2" value={draft.billingPeriodMonths} onChange={(event) => setDraft({ ...draft, billingPeriodMonths: event.target.value })}>{[1, 3, 6, 12].map((months) => <option key={months} value={months}>{months} months</option>)}</select></label>
       <label className="block space-y-1 text-sm font-medium">Status<select className="w-full rounded-md border border-slate-300 bg-white px-3 py-2" value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value as PlatformSubscriptionStatus })}>{states.map((state) => <option key={state}>{state}</option>)}</select></label>
       {field('Period starts', 'currentPeriodStart', 'date')}{field('Period ends (optional)', 'currentPeriodEnd', 'date')}{field('External reference (optional)', 'externalReference')}
       <div className="flex items-end gap-2 sm:col-span-2 xl:col-span-3"><Button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save subscription'}</Button><Button type="button" variant="outline" onClick={() => { setDraft(null); setEditingId(null); }}>Cancel</Button></div>
-    </form></CardContent></Card> : <Button onClick={() => beginEdit()}>Add subscription</Button>}
-    <Card><CardContent className="p-0">{loading ? <div className="grid min-h-40 place-items-center"><Spinner label="Loading subscriptions" /></div> : <DataTable caption="Community SaaS subscriptions" columns={columns} rows={items} getRowId={(item) => item.id} emptyState={<EmptyState title="No subscriptions found" description="Add a community subscription to get started." />} />}</CardContent></Card>
+    </fieldset></form></CardContent></Card> : <Button disabled={loading || saving || loadFailed} onClick={() => beginEdit()}>Add subscription</Button>}
+    <Card><CardContent className="p-0">{loading ? <div className="grid min-h-40 place-items-center"><Spinner label="Loading subscriptions" /></div> : loadFailed ? <p className="p-6 text-sm text-slate-600">Subscription records and community choices could not be loaded. Use Retry before making changes.</p> : <DataTable caption="Community SaaS subscriptions" columns={columns} rows={items} getRowId={(item) => item.id} emptyState={<EmptyState title="No subscriptions found" description="Add a community subscription to get started." />} />}</CardContent></Card>
   </div>;
 }
