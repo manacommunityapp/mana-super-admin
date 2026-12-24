@@ -12,6 +12,7 @@ import SubscriptionsPage from './SubscriptionsPage';
 import OverviewPage from './OverviewPage';
 import AuditLogsPage from './AuditLogsPage';
 import PlatformSettingsPage from './PlatformSettingsPage';
+import PlatformAnalyticsPage from './PlatformAnalyticsPage';
 import './index.css';
 
 const portalName = 'Mana Platform Admin';
@@ -19,6 +20,7 @@ const auth = createAuthApi(api);
 const superAdminRule = getPortalAccessRule('super-admin');
 const navGroups = [{ id: 'platform', title: 'Platform', items: [
   { id: 'overview', label: 'Overview', href: '/' },
+  { id: 'analytics', label: 'Analytics', href: '/analytics' },
   { id: 'communities', label: 'Communities', href: '/communities' },
   { id: 'organisations', label: 'Organisations', href: '/organisations' },
   { id: 'users', label: 'Users', href: '/users' },
@@ -28,28 +30,41 @@ const navGroups = [{ id: 'platform', title: 'Platform', items: [
   { id: 'settings', label: 'Platform Settings', href: '/settings' },
 ] }];
 
-const routeIds: Record<string, string> = { '/': 'overview', '/communities': 'communities', '/organisations': 'organisations', '/users': 'users', '/permissions': 'permissions', '/subscriptions': 'subscriptions', '/audit-logs': 'audit-logs', '/settings': 'settings' };
+const routeIds: Record<string, string> = { '/': 'overview', '/analytics': 'analytics', '/communities': 'communities', '/organisations': 'organisations', '/users': 'users', '/permissions': 'permissions', '/subscriptions': 'subscriptions', '/audit-logs': 'audit-logs', '/settings': 'settings' };
 function normalizedPath(pathname: string): string { return pathname.replace(/\/+$/, '') || '/'; }
-function routeId(pathname: string): string | null { return routeIds[normalizedPath(pathname)] ?? null; }
+function routeId(pathname: string): string | null {
+  const path = normalizedPath(pathname);
+  if (path === '/analytics' || path.startsWith('/analytics/')) return 'analytics';
+  return routeIds[path] ?? null;
+}
 type Session = { status: 'loading' } | { status: 'signed-out' } | { status: 'ready'; user: StoredUser } | { status: 'error'; message: string };
 function errorMessage(error: unknown): string { return error instanceof Error ? error.message : 'Something went wrong. Please try again.'; }
 
 function PlatformWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogout(): void; busy: boolean }) {
+  const [pathname, setPathname] = useState(() => normalizedPath(window.location.pathname));
   const [activeItemId, setActiveItemId] = useState(() => routeId(window.location.pathname) ?? 'overview');
   useEffect(() => {
     const syncRoute = () => {
-      const current = routeId(window.location.pathname);
+      const nextPath = normalizedPath(window.location.pathname);
+      const current = routeId(nextPath);
       if (current === null) window.history.replaceState(null, '', '/');
+      setPathname(current === null ? '/' : nextPath);
       setActiveItemId(current ?? 'overview');
     };
     window.addEventListener('popstate', syncRoute);
     syncRoute();
     return () => window.removeEventListener('popstate', syncRoute);
   }, []);
-  function navigate(item: { id: string; href?: string }) {
-    if (!item.href || routeId(item.href) === null) return;
-    if (window.location.pathname !== item.href) window.history.pushState(null, '', item.href);
-    setActiveItemId(item.id);
+  function navigate(item: { id?: string; href?: string }) {
+    if (!item.href) return;
+    const nextPath = normalizedPath(item.href);
+    const nextId = routeId(nextPath);
+    if (nextId === null) return;
+    if (normalizedPath(window.location.pathname) !== nextPath && !nextPath.startsWith('/analytics/')) {
+      window.history.pushState(null, '', nextPath);
+    }
+    setPathname(nextPath);
+    setActiveItemId(item.id ?? nextId);
   }
   return (
     <PortalAccessProvider
@@ -67,7 +82,7 @@ function PlatformWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         onNavigate={navigate}
         headerActions={<div className="flex items-center gap-3"><Badge variant="success">Super Admin</Badge><Button variant="outline" size="sm" onClick={onLogout} disabled={busy}>Sign out</Button></div>}
       >
-        {activeItemId === 'communities' ? <CommunitiesPage /> : activeItemId === 'organisations' ? <OrganizationsPage /> : activeItemId === 'users' ? <UsersPage /> : activeItemId === 'permissions' ? <PermissionsPage /> : activeItemId === 'subscriptions' ? <SubscriptionsPage /> : activeItemId === 'audit-logs' ? <AuditLogsPage /> : activeItemId === 'settings' ? <PlatformSettingsPage /> : <OverviewPage />}
+        {activeItemId === 'analytics' ? <PlatformAnalyticsPage pathname={pathname} onNavigate={(href) => navigate({ href })} /> : activeItemId === 'communities' ? <CommunitiesPage /> : activeItemId === 'organisations' ? <OrganizationsPage /> : activeItemId === 'users' ? <UsersPage /> : activeItemId === 'permissions' ? <PermissionsPage /> : activeItemId === 'subscriptions' ? <SubscriptionsPage /> : activeItemId === 'audit-logs' ? <AuditLogsPage /> : activeItemId === 'settings' ? <PlatformSettingsPage /> : <OverviewPage />}
       </AppShell>
     </PortalAccessProvider>
   );
