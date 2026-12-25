@@ -1,0 +1,249 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { createFreshApi } from '@manacommunityapp/api-sdk';
+import type {
+  FreshCitySummary,
+  FreshFulfilmentLocationSummary,
+  FreshPendingPricing,
+  FreshPnlDashboard,
+  FreshRecallSummary,
+  FreshVendorCapability,
+} from '@manacommunityapp/types';
+import { Badge, Button, Card, CardContent, Input, NotificationBanner, PageHeader, Spinner, StatCard } from '@manacommunityapp/ui-kit';
+import { api } from './lib/api';
+
+const freshApi = createFreshApi(api);
+type Tab = 'pnl' | 'cities' | 'approvals' | 'recalls';
+
+export default function FreshPlatformPage() {
+  const [tab, setTab] = useState<Tab>('pnl');
+  const [pnl, setPnl] = useState<FreshPnlDashboard | null>(null);
+  const [cities, setCities] = useState<FreshCitySummary[]>([]);
+  const [locations, setLocations] = useState<FreshFulfilmentLocationSummary[]>([]);
+  const [capabilities, setCapabilities] = useState<FreshVendorCapability[]>([]);
+  const [pendingPricing, setPendingPricing] = useState<FreshPendingPricing[]>([]);
+  const [recalls, setRecalls] = useState<FreshRecallSummary[]>([]);
+
+  const [cityCode, setCityCode] = useState('');
+  const [cityName, setCityName] = useState('');
+  const [cityState, setCityState] = useState('');
+  const [darkStoreName, setDarkStoreName] = useState('');
+
+  const [recallProductId, setRecallProductId] = useState('');
+  const [recallBatch, setRecallBatch] = useState('');
+  const [recallReason, setRecallReason] = useState('');
+  const [recallSeverity, setRecallSeverity] = useState<'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'>('HIGH');
+
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [pnlData, cityList, locList, capList, priceList, recallList] = await Promise.all([
+        freshApi.getPnlDashboard().catch(() => null),
+        freshApi.getCities().catch(() => []),
+        freshApi.getLocations().catch(() => []),
+        freshApi.getPendingCapabilities().catch(() => []),
+        freshApi.getPendingPricingApprovals().catch(() => []),
+        freshApi.getRecalls().catch(() => []),
+      ]);
+      setPnl(pnlData);
+      setCities(cityList);
+      setLocations(locList);
+      setCapabilities(capList);
+      setPendingPricing(priceList);
+      setRecalls(recallList);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Unable to load Mana Fresh platform console.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function launchCity(e: FormEvent) {
+    e.preventDefault();
+    if (!cityCode.trim() || !cityName.trim() || !cityState.trim()) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await freshApi.launchCity({
+        code: cityCode.trim().toUpperCase(),
+        name: cityName.trim(),
+        state: cityState.trim(),
+        darkStoreName: darkStoreName.trim() || undefined,
+      });
+      setCityCode(''); setCityName(''); setCityState(''); setDarkStoreName('');
+      setNotice('New Fresh city & dark store launched.');
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'City launch failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function triggerRecall(e: FormEvent) {
+    e.preventDefault();
+    if (!recallProductId || !recallReason.trim()) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await freshApi.initiateRecall({
+        vendorProductId: Number(recallProductId),
+        batchNumber: recallBatch.trim() || undefined,
+        severity: recallSeverity,
+        reason: recallReason.trim(),
+      });
+      setRecallProductId(''); setRecallBatch(''); setRecallReason('');
+      setNotice('Product recall initiated.');
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Recall initiation failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Mana Fresh Platform Control"
+        description="City & dark-store expansion, vendor capability & pricing approvals, weekly settlements, product recalls, and P&L telemetry."
+        actions={<Button size="sm" variant="outline" onClick={() => void load()} disabled={loading}>Refresh</Button>}
+      />
+
+      <div className="flex flex-wrap gap-2">
+        {([
+          ['pnl', 'P&L & Settlements'],
+          ['cities', `Cities (${cities.length}) & Hubs (${locations.length})`],
+          ['approvals', `Approvals (${capabilities.length + pendingPricing.length})`],
+          ['recalls', `Food Recalls (${recalls.length})`],
+        ] as const).map(([key, label]) => (
+          <Button key={key} size="sm" variant={tab === key ? 'primary' : 'outline'} onClick={() => setTab(key)}>
+            {label}
+          </Button>
+        ))}
+      </div>
+
+      {error ? <NotificationBanner variant="error">{error}</NotificationBanner> : null}
+      {notice ? <NotificationBanner variant="success">{notice}</NotificationBanner> : null}
+
+      {loading ? <div className="grid min-h-36 place-items-center"><Spinner label="Loading Fresh platform telemetry" /></div> : tab === 'pnl' ? (
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard label="Fresh GMV" value={`₹${Number(pnl?.gmv ?? 0).toLocaleString()}`} />
+            <StatCard label="Platform Revenue" value={`₹${Number(pnl?.platformRevenue ?? 0).toLocaleString()}`} />
+            <StatCard label="Take Rate" value={`${pnl?.takeRatePercent ?? 0}%`} />
+            <StatCard label="Commissions" value={`₹${Number(pnl?.totalCommissions ?? 0).toLocaleString()}`} />
+          </div>
+          <Card><CardContent className="space-y-3 p-5">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold">Vendor P&L Breakdown ({pnl?.vendorPnl?.length ?? 0})</h2>
+              <Button size="sm" disabled={busy} onClick={() => void freshApi.runWeeklySettlements().then((res: Array<Record<string, unknown>>) => { setNotice(`Generated ${res.length} weekly settlements.`); return load(); })}>
+                Run Weekly Settlements
+              </Button>
+            </div>
+            <div className="space-y-2 text-sm">
+              {(pnl?.vendorPnl ?? []).map((row) => (
+                <div key={row.vendorId} className="flex flex-wrap justify-between rounded border p-3">
+                  <span className="font-medium">{row.vendorName}</span>
+                  <span>Gross ₹{row.grossSales} · Comm ₹{row.commission} · Net ₹{row.netPayable}</span>
+                </div>
+              ))}
+            </div>
+          </CardContent></Card>
+        </div>
+      ) : tab === 'cities' ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card><CardContent className="space-y-3 p-5">
+            <h2 className="font-semibold">Launch Fresh City & Initial Dark Store</h2>
+            <form className="grid gap-2" onSubmit={(e) => void launchCity(e)}>
+              <Input placeholder="City Code (e.g. HYD)" value={cityCode} onChange={(e) => setCityCode(e.target.value)} />
+              <Input placeholder="City Name (e.g. Hyderabad)" value={cityName} onChange={(e) => setCityName(e.target.value)} />
+              <Input placeholder="State (e.g. Telangana)" value={cityState} onChange={(e) => setCityState(e.target.value)} />
+              <Input placeholder="Initial Dark Store Name" value={darkStoreName} onChange={(e) => setDarkStoreName(e.target.value)} />
+              <Button size="sm" type="submit" disabled={busy}>Launch City</Button>
+            </form>
+          </CardContent></Card>
+          <Card><CardContent className="space-y-2 p-5 text-sm">
+            <h2 className="font-semibold">Active Cities & Zones ({cities.length})</h2>
+            {cities.map((c) => (
+              <div key={c.id} className="rounded border p-2.5">
+                <div className="flex justify-between font-medium"><span>{c.name} ({c.code})</span><Badge variant={c.isActive ? 'success' : 'default'}>{c.state}</Badge></div>
+                <div className="text-xs text-slate-500">Zones: {c.serviceZones?.length ?? 0} · Hours: {c.operatingHours}</div>
+              </div>
+            ))}
+          </CardContent></Card>
+        </div>
+      ) : tab === 'approvals' ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card><CardContent className="space-y-3 p-5 text-sm">
+            <h2 className="font-semibold">Pending Vendor Capabilities ({capabilities.length})</h2>
+            {capabilities.map((c) => (
+              <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded border p-3">
+                <div>
+                  <div className="font-medium">{c.vendorBusinessName || `Vendor #${c.vendorId}`}</div>
+                  <div className="text-xs text-slate-500">{c.capabilityType} · FSSAI {c.fssaiLicenseNumber || '—'}</div>
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" disabled={busy} onClick={() => void freshApi.reviewCapability(c.id, true).then(load)}>Approve</Button>
+                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void freshApi.reviewCapability(c.id, false, 'Incomplete docs').then(load)}>Reject</Button>
+                </div>
+              </div>
+            ))}
+          </CardContent></Card>
+          <Card><CardContent className="space-y-3 p-5 text-sm">
+            <h2 className="font-semibold">Pending Pricing Approvals ({pendingPricing.length})</h2>
+            {pendingPricing.map((p) => (
+              <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded border p-3">
+                <div>
+                  <div className="font-medium">{p.productName || `Product #${p.vendorProductId}`}</div>
+                  <div className="text-xs text-slate-500">Cost ₹{p.vendorCostPrice} · Resident ₹{p.residentSellingPrice}</div>
+                </div>
+                <Button size="sm" disabled={busy} onClick={() => void freshApi.approvePricing(p.id).then(load)}>Approve</Button>
+              </div>
+            ))}
+          </CardContent></Card>
+        </div>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card><CardContent className="space-y-3 p-5">
+            <h2 className="font-semibold">Initiate Food Safety Recall</h2>
+            <form className="grid gap-2" onSubmit={(e) => void triggerRecall(e)}>
+              <Input type="number" placeholder="Vendor Product ID" value={recallProductId} onChange={(e) => setRecallProductId(e.target.value)} />
+              <Input placeholder="Batch Number (optional)" value={recallBatch} onChange={(e) => setRecallBatch(e.target.value)} />
+              <select className="rounded border border-slate-300 bg-white px-3 py-2 text-sm" value={recallSeverity} onChange={(e) => setRecallSeverity(e.target.value as 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL')}>
+                <option value="LOW">LOW</option>
+                <option value="MEDIUM">MEDIUM</option>
+                <option value="HIGH">HIGH</option>
+                <option value="CRITICAL">CRITICAL</option>
+              </select>
+              <Input placeholder="Recall reason" value={recallReason} onChange={(e) => setRecallReason(e.target.value)} />
+              <Button size="sm" type="submit" disabled={busy}>Initiate Recall</Button>
+            </form>
+          </CardContent></Card>
+          <Card><CardContent className="space-y-2 p-5 text-sm">
+            <h2 className="font-semibold">Active & Past Recalls ({recalls.length})</h2>
+            {recalls.map((r) => (
+              <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded border p-3">
+                <div>
+                  <div className="font-medium">{r.recallReference || `Recall #${r.id}`} · {r.productName || 'Product'}</div>
+                  <div className="text-xs text-slate-500">{r.severity} · {r.reason}</div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge>{r.status}</Badge>
+                  {r.status !== 'COMPLETED' ? (
+                    <Button size="sm" variant="outline" disabled={busy} onClick={() => void freshApi.processRecallRefunds(r.id).then(load)}>Process Refunds</Button>
+                  ) : null}
+                </div>
+              </div>
+            ))}
+          </CardContent></Card>
+        </div>
+      )}
+    </div>
+  );
+}
