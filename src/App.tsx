@@ -14,6 +14,7 @@ import AuditLogsPage from './AuditLogsPage';
 import PlatformSettingsPage from './PlatformSettingsPage';
 import PlatformAnalyticsPage from './PlatformAnalyticsPage';
 import WorkforcePage from './WorkforcePage';
+import CpnNetworkPage from './CpnNetworkPage';
 import './index.css';
 
 const portalName = 'Mana Platform Admin';
@@ -24,6 +25,7 @@ const navGroups = [{ id: 'platform', title: 'Platform', items: [
   { id: 'analytics', label: 'Analytics', href: '/analytics' },
   { id: 'communities', label: 'Communities', href: '/communities' },
   { id: 'organisations', label: 'Organisations', href: '/organisations' },
+  { id: 'cpn', label: 'CPN Network', href: '/cpn' },
   { id: 'workforce', label: 'Workforce & HRM', href: '/workforce' },
   { id: 'users', label: 'Users', href: '/users' },
   { id: 'permissions', label: 'Permissions', href: '/permissions' },
@@ -32,7 +34,7 @@ const navGroups = [{ id: 'platform', title: 'Platform', items: [
   { id: 'settings', label: 'Platform Settings', href: '/settings' },
 ] }];
 
-const routeIds: Record<string, string> = { '/': 'overview', '/analytics': 'analytics', '/communities': 'communities', '/organisations': 'organisations', '/workforce': 'workforce', '/users': 'users', '/permissions': 'permissions', '/subscriptions': 'subscriptions', '/audit-logs': 'audit-logs', '/settings': 'settings' };
+const routeIds: Record<string, string> = { '/': 'overview', '/analytics': 'analytics', '/communities': 'communities', '/organisations': 'organisations', '/cpn': 'cpn', '/workforce': 'workforce', '/users': 'users', '/permissions': 'permissions', '/subscriptions': 'subscriptions', '/audit-logs': 'audit-logs', '/settings': 'settings' };
 function normalizedPath(pathname: string): string { return pathname.replace(/\/+$/, '') || '/'; }
 function routeId(pathname: string): string | null {
   const path = normalizedPath(pathname);
@@ -84,7 +86,7 @@ function PlatformWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         onNavigate={navigate}
         headerActions={<div className="flex items-center gap-3"><Badge variant="success">Super Admin</Badge><Button variant="outline" size="sm" onClick={onLogout} disabled={busy}>Sign out</Button></div>}
       >
-        {activeItemId === 'analytics' ? <PlatformAnalyticsPage pathname={pathname} onNavigate={(href) => navigate({ href })} /> : activeItemId === 'communities' ? <CommunitiesPage /> : activeItemId === 'organisations' ? <OrganizationsPage /> : activeItemId === 'workforce' ? <WorkforcePage /> : activeItemId === 'users' ? <UsersPage /> : activeItemId === 'permissions' ? <PermissionsPage /> : activeItemId === 'subscriptions' ? <SubscriptionsPage /> : activeItemId === 'audit-logs' ? <AuditLogsPage /> : activeItemId === 'settings' ? <PlatformSettingsPage /> : <OverviewPage />}
+        {activeItemId === 'analytics' ? <PlatformAnalyticsPage pathname={pathname} onNavigate={(href) => navigate({ href })} /> : activeItemId === 'communities' ? <CommunitiesPage /> : activeItemId === 'organisations' ? <OrganizationsPage /> : activeItemId === 'cpn' ? <CpnNetworkPage /> : activeItemId === 'workforce' ? <WorkforcePage /> : activeItemId === 'users' ? <UsersPage /> : activeItemId === 'permissions' ? <PermissionsPage /> : activeItemId === 'subscriptions' ? <SubscriptionsPage /> : activeItemId === 'audit-logs' ? <AuditLogsPage /> : activeItemId === 'settings' ? <PlatformSettingsPage /> : <OverviewPage />}
       </AppShell>
     </PortalAccessProvider>
   );
