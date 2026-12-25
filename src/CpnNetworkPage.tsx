@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { createEcosystemApi } from '@manacommunityapp/api-sdk';
+import { createAutomationApi, createEcosystemApi, type AutomationFeedModerationResult } from '@manacommunityapp/api-sdk';
 import type { CpnDirectoryProfile, CpnPostSummary } from '@manacommunityapp/types';
 import { Badge, Button, Card, CardContent, Input, NotificationBanner, PageHeader, Spinner, Textarea } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
 
 const eco = createEcosystemApi(api);
+const automationApi = createAutomationApi();
 
 export default function CpnNetworkPage() {
   const [feed, setFeed] = useState<CpnPostSummary[]>([]);
@@ -14,6 +15,7 @@ export default function CpnNetworkPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [modResult, setModResult] = useState<AutomationFeedModerationResult | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -60,7 +62,21 @@ export default function CpnNetworkPage() {
         <form className="space-y-3" onSubmit={publish}>
           <Input placeholder="Headline (optional)" value={title} onChange={(e) => setTitle(e.target.value)} />
           <Textarea required rows={2} placeholder="Share announcement across CPN network..." value={content} onChange={(e) => setContent(e.target.value)} />
-          <Button type="submit" size="sm" disabled={busy}>Publish CPN post</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" disabled={busy || !content.trim()} onClick={() => void (async () => {
+              setBusy(true);
+              try {
+                const res = await automationApi.moderateFeedContent({ content: content.trim() });
+                setModResult(res.data);
+              } finally { setBusy(false); }
+            })()}>AI Moderate Post</Button>
+            <Button type="submit" size="sm" disabled={busy}>Publish CPN post</Button>
+          </div>
+          {modResult ? (
+            <p className="rounded-lg border border-indigo-200 bg-indigo-50 p-2.5 text-xs text-indigo-900">
+              AI Moderation: <strong>{modResult.approved ? 'APPROVED' : 'FLAGGED'}</strong> · {modResult.guidance}
+            </p>
+          ) : null}
         </form>
       </CardContent></Card>
 
