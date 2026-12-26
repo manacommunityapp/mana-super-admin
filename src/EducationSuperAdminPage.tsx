@@ -34,6 +34,8 @@ export default function EducationSuperAdminPage() {
   const [groupName, setGroupName] = useState('');
   const [groupType, setGroupType] = useState('SCHOOL_CHAIN');
   const [groupCity, setGroupCity] = useState('');
+  const [attachGroupId, setAttachGroupId] = useState('');
+  const [attachInstId, setAttachInstId] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -185,6 +187,24 @@ export default function EducationSuperAdminPage() {
                   setGroupCity('');
                 })}>Create Group</Button>
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle>Attach Institution to Group / Trust</CardTitle></CardHeader>
+            <CardContent className="flex flex-wrap gap-3">
+              <select className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" value={attachGroupId} onChange={(e) => setAttachGroupId(e.target.value)}>
+                <option value="">Select group</option>
+                {groups.map((g) => <option key={String(g.id)} value={String(g.id)}>{textOf(g, 'name')} ({textOf(g, 'code')})</option>)}
+              </select>
+              <select className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" value={attachInstId} onChange={(e) => setAttachInstId(e.target.value)}>
+                <option value="">Select institution</option>
+                {institutions.map((i) => <option key={String(i.id)} value={String(i.id)}>{textOf(i, 'name')} ({textOf(i, 'code')})</option>)}
+              </select>
+              <Button size="sm" disabled={busy || !attachGroupId || !attachInstId} onClick={() => void run('Institution attached to group.', async () => {
+                await eduApi.superAdminAttachInstitution(Number(attachGroupId), Number(attachInstId));
+                setAttachInstId('');
+              })}>Attach Institution</Button>
             </CardContent>
           </Card>
 
