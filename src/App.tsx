@@ -1,57 +1,119 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import { getPortalAccessRule } from '@manacommunityapp/auth-sdk';
 import { PortalAccessProvider } from '@manacommunityapp/auth-sdk/react';
 import { createAuthApi, ManaApiError, type StoredUser } from '@manacommunityapp/api-sdk';
 import { AppShell, Badge, Button, Card, CardContent, Input, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
-import CommunitiesPage from './CommunitiesPage';
-import OrganizationsPage from './OrganizationsPage';
-import UsersPage from './UsersPage';
-import PermissionsPage from './PermissionsPage';
-import RoleTemplatesPage from './RoleTemplatesPage';
-import SubscriptionsPage from './SubscriptionsPage';
 import OverviewPage from './OverviewPage';
-import AuditLogsPage from './AuditLogsPage';
-import PlatformSettingsPage from './PlatformSettingsPage';
-import PlatformResiliencePage from './PlatformResiliencePage';
-import PlatformAnalyticsPage from './PlatformAnalyticsPage';
-import WorkforcePage from './WorkforcePage';
-import CpnNetworkPage from './CpnNetworkPage';
-import FreshPlatformPage from './FreshPlatformPage';
-import PlatformCommsProvisionPage from './PlatformCommsProvisionPage';
-import EducationSuperAdminPage from './EducationSuperAdminPage';
-import QualityControlPage from './QualityControlPage';
 import './index.css';
+
+const CommunitiesPage = lazy(() => import('./CommunitiesPage'));
+const OrganizationsPage = lazy(() => import('./OrganizationsPage'));
+const UsersPage = lazy(() => import('./UsersPage'));
+const PermissionsPage = lazy(() => import('./PermissionsPage'));
+const RoleTemplatesPage = lazy(() => import('./RoleTemplatesPage'));
+const SubscriptionsPage = lazy(() => import('./SubscriptionsPage'));
+const AuditLogsPage = lazy(() => import('./AuditLogsPage'));
+const PlatformSettingsPage = lazy(() => import('./PlatformSettingsPage'));
+const PlatformResiliencePage = lazy(() => import('./PlatformResiliencePage'));
+const PlatformAnalyticsPage = lazy(() => import('./PlatformAnalyticsPage'));
+const WorkforcePage = lazy(() => import('./WorkforcePage'));
+const CpnNetworkPage = lazy(() => import('./CpnNetworkPage'));
+const FreshPlatformPage = lazy(() => import('./FreshPlatformPage'));
+const PlatformCommsProvisionPage = lazy(() => import('./PlatformCommsProvisionPage'));
+const EducationSuperAdminPage = lazy(() => import('./EducationSuperAdminPage'));
+const QualityControlPage = lazy(() => import('./QualityControlPage'));
+const PlatformControlCenterPage = lazy(() => import('./control-center/PlatformControlCenterPage'));
 
 const portalName = 'Mana Platform Admin';
 const auth = createAuthApi(api);
 const superAdminRule = getPortalAccessRule('super-admin');
-const navGroups = [{ id: 'platform', title: 'Platform', items: [
-  { id: 'overview', label: 'Overview', href: '/' },
-  { id: 'analytics', label: 'Analytics', href: '/analytics' },
-  { id: 'communities', label: 'Communities', href: '/communities' },
-  { id: 'organisations', label: 'Organisations', href: '/organisations' },
-  { id: 'cpn', label: 'CPN Network', href: '/cpn' },
-  { id: 'fresh-platform', label: 'Mana Fresh Hub', href: '/fresh-platform' },
-  { id: 'workforce', label: 'Workforce & HRM', href: '/workforce' },
-  { id: 'education', label: 'Education ERP', href: '/education' },
-  { id: 'users', label: 'Users', href: '/users' },
-  { id: 'role-templates', label: 'Role templates', href: '/role-templates' },
-  { id: 'permissions', label: 'Menu permissions', href: '/permissions' },
-  { id: 'subscriptions', label: 'Subscriptions', href: '/subscriptions' },
-  { id: 'audit-logs', label: 'Audit logs', href: '/audit-logs' },
-  { id: 'qa-control', label: 'Quality Control', href: '/qa-control' },
-  { id: 'platform-ops', label: 'FinOps & Recovery', href: '/platform-ops' },
-  { id: 'comms-provision', label: 'Provisioning, Comms & DPDP', href: '/comms-provision' },
-  { id: 'settings', label: 'Platform Settings', href: '/settings' },
-] }];
+const navGroups = [
+  { id: 'command', title: 'Command Center', items: [
+    { id: 'overview', label: 'Overview', href: '/' },
+    { id: 'analytics', label: 'Analytics Hub', href: '/analytics' },
+    { id: 'architecture', label: 'Platform Control Center', href: '/architecture' },
+  ] },
+  { id: 'control', title: 'Architecture & Ops', items: [
+    { id: 'arch-map', label: 'Architecture Map', href: '/architecture/map' },
+    { id: 'arch-modules', label: 'Modules & Services', href: '/architecture/modules' },
+    { id: 'arch-tenants', label: 'Tenant Health', href: '/architecture/tenants' },
+    { id: 'arch-database', label: 'Database & ER', href: '/architecture/database' },
+    { id: 'arch-apis', label: 'API Catalog', href: '/architecture/apis' },
+    { id: 'arch-logs', label: 'Logs & Traces', href: '/architecture/logs' },
+    { id: 'arch-ops', label: 'Queues, Jobs & Ops', href: '/architecture/operations' },
+    { id: 'arch-integrations', label: 'Integrations & Webhooks', href: '/architecture/integrations' },
+    { id: 'arch-config', label: 'Feature Flags', href: '/architecture/configuration' },
+    { id: 'arch-governance', label: 'Governance & Changes', href: '/architecture/governance' },
+    { id: 'arch-payments', label: 'Payment Ops', href: '/architecture/payments' },
+    { id: 'arch-recovery', label: 'Apps & Recovery', href: '/architecture/recovery' },
+    { id: 'platform-ops', label: 'FinOps & Recovery', href: '/platform-ops' },
+  ] },
+  { id: 'platform', title: 'Governance & Admin', items: [
+    { id: 'communities', label: 'Communities', href: '/communities' },
+    { id: 'organisations', label: 'Organisations', href: '/organisations' },
+    { id: 'users', label: 'Users', href: '/users' },
+    { id: 'role-templates', label: 'Role templates', href: '/role-templates' },
+    { id: 'permissions', label: 'Menu permissions', href: '/permissions' },
+    { id: 'subscriptions', label: 'Subscriptions', href: '/subscriptions' },
+    { id: 'audit-logs', label: 'Audit logs', href: '/audit-logs' },
+    { id: 'comms-provision', label: 'Provisioning, Comms & DPDP', href: '/comms-provision' },
+    { id: 'settings', label: 'Platform Settings', href: '/settings' },
+  ] },
+  { id: 'verticals', title: 'Verticals & Quality', items: [
+    { id: 'qa-control', label: 'Quality Control', href: '/qa-control' },
+    { id: 'cpn', label: 'CPN Network', href: '/cpn' },
+    { id: 'fresh-platform', label: 'Mana Fresh Hub', href: '/fresh-platform' },
+    { id: 'workforce', label: 'Workforce & HRM', href: '/workforce' },
+    { id: 'education', label: 'Education ERP', href: '/education' },
+  ] },
+];
 
-const routeIds: Record<string, string> = { '/': 'overview', '/analytics': 'analytics', '/communities': 'communities', '/organisations': 'organisations', '/cpn': 'cpn', '/fresh-platform': 'fresh-platform', '/workforce': 'workforce', '/education': 'education', '/users': 'users', '/role-templates': 'role-templates', '/permissions': 'permissions', '/subscriptions': 'subscriptions', '/audit-logs': 'audit-logs', '/qa-control': 'qa-control', '/platform-ops': 'platform-ops', '/comms-provision': 'comms-provision', '/settings': 'settings' };
+const routeIds: Record<string, string> = {
+  '/': 'overview',
+  '/analytics': 'analytics',
+  '/architecture': 'architecture',
+  '/architecture/map': 'arch-map',
+  '/architecture/modules': 'arch-modules',
+  '/architecture/tenants': 'arch-tenants',
+  '/architecture/database': 'arch-database',
+  '/architecture/apis': 'arch-apis',
+  '/architecture/logs': 'arch-logs',
+  '/architecture/operations': 'arch-ops',
+  '/architecture/integrations': 'arch-integrations',
+  '/architecture/configuration': 'arch-config',
+  '/architecture/governance': 'arch-governance',
+  '/architecture/payments': 'arch-payments',
+  '/architecture/recovery': 'arch-recovery',
+  '/admin/operations': 'arch-ops',
+  '/platform/ops': 'architecture',
+  '/communities': 'communities',
+  '/organisations': 'organisations',
+  '/cpn': 'cpn',
+  '/fresh-platform': 'fresh-platform',
+  '/workforce': 'workforce',
+  '/education': 'education',
+  '/users': 'users',
+  '/role-templates': 'role-templates',
+  '/permissions': 'permissions',
+  '/subscriptions': 'subscriptions',
+  '/audit-logs': 'audit-logs',
+  '/qa-control': 'qa-control',
+  '/platform-ops': 'platform-ops',
+  '/comms-provision': 'comms-provision',
+  '/settings': 'settings',
+};
 function normalizedPath(pathname: string): string { return pathname.replace(/\/+$/, '') || '/'; }
 function routeId(pathname: string): string | null {
   const path = normalizedPath(pathname);
   if (path === '/analytics' || path.startsWith('/analytics/')) return 'analytics';
+  if (path === '/architecture/showcase') return 'architecture';
+  if (path === '/admin/operations') return 'arch-ops';
+  if (path === '/platform/ops') return 'architecture';
   return routeIds[path] ?? null;
+}
+function isArchitectureRoute(id: string): boolean {
+  return id === 'architecture' || id.startsWith('arch-');
 }
 type Session = { status: 'loading' } | { status: 'signed-out' } | { status: 'ready'; user: StoredUser } | { status: 'error'; message: string };
 function errorMessage(error: unknown): string { return error instanceof Error ? error.message : 'Something went wrong. Please try again.'; }
@@ -59,6 +121,30 @@ function errorMessage(error: unknown): string { return error instanceof Error ? 
 function PlatformWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogout(): void; busy: boolean }) {
   const [pathname, setPathname] = useState(() => normalizedPath(window.location.pathname));
   const [activeItemId, setActiveItemId] = useState(() => routeId(window.location.pathname) ?? 'overview');
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState('');
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => (localStorage.getItem('mana-sa-theme') === 'dark' ? 'dark' : 'light'));
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('mana-sa-theme', theme);
+  }, [theme]);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      } else if (event.key === 'Escape') {
+        setPaletteOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+  const allNavItems = navGroups.flatMap((group) => group.items.map((item) => ({ ...item, group: group.title })));
+  const paletteMatches = allNavItems.filter((item) => {
+    const q = paletteQuery.trim().toLowerCase();
+    return !q || item.label.toLowerCase().includes(q) || item.href.toLowerCase().includes(q) || item.group.toLowerCase().includes(q);
+  });
   useEffect(() => {
     const syncRoute = () => {
       const nextPath = normalizedPath(window.location.pathname);
@@ -96,9 +182,42 @@ function PlatformWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         activeItemId={activeItemId}
         navGroups={navGroups}
         onNavigate={navigate}
-        headerActions={<div className="flex items-center gap-3"><Badge variant="success">Super Admin</Badge><Button variant="outline" size="sm" onClick={onLogout} disabled={busy}>Sign out</Button></div>}
+        headerActions={<div className="flex items-center gap-2"><Button variant="outline" size="sm" onClick={() => setPaletteOpen(true)} title="Open command palette (Ctrl+K)">Search <kbd className="ml-1 rounded bg-slate-100 px-1 py-0.5 font-mono text-[10px] text-slate-600">Ctrl+K</kbd></Button><Button variant="outline" size="sm" onClick={() => setTheme((t) => t === 'dark' ? 'light' : 'dark')} aria-label="Toggle color theme">{theme === 'dark' ? 'Light' : 'Dark'}</Button><Badge variant="success">Super Admin</Badge><Button variant="outline" size="sm" onClick={onLogout} disabled={busy}>Sign out</Button></div>}
       >
-        {activeItemId === 'analytics' ? <PlatformAnalyticsPage pathname={pathname} onNavigate={(href) => navigate({ href })} /> : activeItemId === 'communities' ? <CommunitiesPage /> : activeItemId === 'organisations' ? <OrganizationsPage /> : activeItemId === 'cpn' ? <CpnNetworkPage /> : activeItemId === 'fresh-platform' ? <FreshPlatformPage /> : activeItemId === 'workforce' ? <WorkforcePage /> : activeItemId === 'education' ? <EducationSuperAdminPage /> : activeItemId === 'users' ? <UsersPage /> : activeItemId === 'role-templates' ? <RoleTemplatesPage /> : activeItemId === 'permissions' ? <PermissionsPage /> : activeItemId === 'subscriptions' ? <SubscriptionsPage /> : activeItemId === 'audit-logs' ? <AuditLogsPage /> : activeItemId === 'qa-control' ? <QualityControlPage /> : activeItemId === 'platform-ops' ? <PlatformResiliencePage /> : activeItemId === 'comms-provision' ? <PlatformCommsProvisionPage /> : activeItemId === 'settings' ? <PlatformSettingsPage /> : <OverviewPage />}
+        {paletteOpen ? (
+          <div role="dialog" aria-modal="true" aria-label="Quick navigation" className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 p-4 pt-20" onClick={() => setPaletteOpen(false)}>
+            <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl space-y-3" onClick={(e) => e.stopPropagation()}>
+              <Input
+                autoFocus
+                placeholder="Jump to any page or module..."
+                value={paletteQuery}
+                onChange={(e) => setPaletteQuery(e.target.value)}
+              />
+              <ul className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                {paletteMatches.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm hover:bg-emerald-50"
+                      onClick={() => {
+                        navigate(item);
+                        setPaletteOpen(false);
+                        setPaletteQuery('');
+                      }}
+                    >
+                      <span className="font-medium text-slate-900">{item.label}</span>
+                      <span className="text-xs text-slate-500">{item.group}</span>
+                    </button>
+                  </li>
+                ))}
+                {paletteMatches.length === 0 ? <li className="px-3 py-4 text-center text-xs text-slate-500">No matching pages.</li> : null}
+              </ul>
+            </div>
+          </div>
+        ) : null}
+        <Suspense fallback={<div className="grid min-h-48 place-items-center"><Spinner label="Loading workspace module" /></div>}>
+        {isArchitectureRoute(activeItemId) ? <PlatformControlCenterPage pathname={pathname === '/admin/operations' ? '/architecture/operations' : pathname === '/platform/ops' || pathname === '/architecture/showcase' ? '/architecture' : pathname} onNavigate={(href) => navigate({ href })} /> : activeItemId === 'analytics' ? <PlatformAnalyticsPage pathname={pathname} onNavigate={(href) => navigate({ href })} /> : activeItemId === 'communities' ? <CommunitiesPage /> : activeItemId === 'organisations' ? <OrganizationsPage /> : activeItemId === 'cpn' ? <CpnNetworkPage /> : activeItemId === 'fresh-platform' ? <FreshPlatformPage /> : activeItemId === 'workforce' ? <WorkforcePage /> : activeItemId === 'education' ? <EducationSuperAdminPage /> : activeItemId === 'users' ? <UsersPage /> : activeItemId === 'role-templates' ? <RoleTemplatesPage /> : activeItemId === 'permissions' ? <PermissionsPage /> : activeItemId === 'subscriptions' ? <SubscriptionsPage /> : activeItemId === 'audit-logs' ? <AuditLogsPage /> : activeItemId === 'qa-control' ? <QualityControlPage /> : activeItemId === 'platform-ops' ? <PlatformResiliencePage /> : activeItemId === 'comms-provision' ? <PlatformCommsProvisionPage /> : activeItemId === 'settings' ? <PlatformSettingsPage /> : <OverviewPage />}
+        </Suspense>
       </AppShell>
     </PortalAccessProvider>
   );

@@ -3,17 +3,19 @@ import { createAnalyticsHubApi, type AnalyticsModuleInfo, type AnalyticsReport }
 import {
   AnalyticsHubIndexView,
   AnalyticsReportPageView,
+  Button,
   isoLocalDate,
   lastAnalyticsDays,
 } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
+import ReportsCentrePage from './ReportsCentrePage';
 
 const analyticsApi = createAnalyticsHubApi(api);
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const PLATFORM_ROUTE_MAP: Record<string, string> = {
   '/platform/revenue': '/subscriptions',
-  '/platform/ops': '/audit-logs',
+  '/platform/ops': '/architecture',
   '/admin': '/communities',
 };
 
@@ -121,18 +123,27 @@ export default function PlatformAnalyticsPage({
     void loadReport();
   }, [loadReport]);
 
+  if (moduleKey === 'reports') {
+    return <ReportsCentrePage onBack={() => pushAnalytics('/analytics')} />;
+  }
+
   if (!moduleKey) {
     return (
-      <AnalyticsHubIndexView
-        title="Platform analytics"
-        description="Cross-community footprint, SaaS plans, module revenue, platform reliability and privacy SLAs"
-        modules={modules}
-        loading={modulesLoading}
-        error={modulesError}
-        emptyMessage="No platform analytics modules are available."
-        onRetry={() => void loadModules()}
-        onOpenModule={(key) => pushAnalytics(`/analytics/${encodeURIComponent(key)}`)}
-      />
+      <div className="space-y-3">
+        <div className="flex justify-end">
+          <Button size="sm" variant="outline" onClick={() => onNavigate('/analytics/reports')}>Open Reports Centre</Button>
+        </div>
+        <AnalyticsHubIndexView
+          title="Platform analytics"
+          description="Cross-community footprint, SaaS plans, module revenue, platform reliability and privacy SLAs"
+          modules={modules}
+          loading={modulesLoading}
+          error={modulesError}
+          emptyMessage="No platform analytics modules are available."
+          onRetry={() => void loadModules()}
+          onOpenModule={(key) => pushAnalytics(`/analytics/${encodeURIComponent(key)}`)}
+        />
+      </div>
     );
   }
 

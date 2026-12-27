@@ -2,3 +2,19 @@
 @import '@manacommunityapp/ui-kit/tokens.css';
 @source '../node_modules/@manacommunityapp/ui-kit/src/**/*.{ts,tsx}';
 
+:root {
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  filter: invert(0.92) hue-rotate(180deg);
+  background-color: #0b1220;
+}
+
+html[data-theme='dark'] img,
+html[data-theme='dark'] svg,
+html[data-theme='dark'] video,
+html[data-theme='dark'] pre {
+  filter: invert(1) hue-rotate(180deg);
+}
