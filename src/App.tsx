@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import { getPortalAccessRule } from '@manacommunityapp/auth-sdk';
 import { PortalAccessProvider } from '@manacommunityapp/auth-sdk/react';
 import { createAuthApi, ManaApiError, type StoredUser } from '@manacommunityapp/api-sdk';
-import { AppShell, Badge, Button, Card, CardContent, Input, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
+import { AppShell, Badge, Button, Card, CardContent, Input, NotificationBanner, PageHeader, Spinner, UserProfileMenu } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
 import OverviewPage from './OverviewPage';
 import './index.css';
@@ -177,12 +177,24 @@ function PlatformWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       denied={(decision) => <main className="mx-auto grid min-h-screen max-w-xl place-items-center p-6"><Card><CardContent className="space-y-4 p-6"><PageHeader title="Platform workspace unavailable" description={decision.message} /><Button variant="outline" onClick={onLogout} disabled={busy}>Sign out</Button></CardContent></Card></main>}
     >
       <AppShell
-        brand={<span className="font-bold text-emerald-700">Mana</span>}
+        brand={<span className="font-bold tracking-tight text-white">Mana</span>}
         portalName={portalName}
+        sidebarVariant="brand"
         activeItemId={activeItemId}
         navGroups={navGroups}
         onNavigate={navigate}
-        headerActions={<div className="flex items-center gap-2"><Button variant="outline" size="sm" onClick={() => setPaletteOpen(true)} title="Open command palette (Ctrl+K)">Search <kbd className="ml-1 rounded bg-slate-100 px-1 py-0.5 font-mono text-[10px] text-slate-600">Ctrl+K</kbd></Button><Button variant="outline" size="sm" onClick={() => setTheme((t) => t === 'dark' ? 'light' : 'dark')} aria-label="Toggle color theme">{theme === 'dark' ? 'Light' : 'Dark'}</Button><Badge variant="success">Super Admin</Badge><Button variant="outline" size="sm" onClick={onLogout} disabled={busy}>Sign out</Button></div>}
+        headerActions={<div className="flex items-center gap-2"><Button variant="outline" size="sm" onClick={() => setPaletteOpen(true)} title="Open command palette (Ctrl+K)">Search <kbd className="ml-1 rounded bg-slate-100 px-1 py-0.5 font-mono text-[10px] text-slate-600">Ctrl+K</kbd></Button><Badge variant="success">Super Admin</Badge></div>}
+        userMenu={
+          <UserProfileMenu
+            name={user.fullName || user.email || String(user.userId)}
+            email={user.email}
+            roleLabel="Super Admin"
+            theme={theme}
+            onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            onLogout={onLogout}
+            busy={busy}
+          />
+        }
       >
         {paletteOpen ? (
           <div role="dialog" aria-modal="true" aria-label="Quick navigation" className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 p-4 pt-20" onClick={() => setPaletteOpen(false)}>
