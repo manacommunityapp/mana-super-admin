@@ -17,6 +17,7 @@ interface OpenPlatformFunnel {
   discovery?: {
     publicSearchListings?: number;
     publicResourcePolicies?: number;
+    promotedResourcePolicies?: number;
   };
   engagement?: {
     savedPersonalAddresses?: number;
@@ -83,6 +84,7 @@ export default function OverviewPage() {
             <StatCard label="Linked residents" value={(funnel.users?.linkedResidents ?? 0).toLocaleString()} />
             <StatCard label="Public discovery listings" value={(funnel.discovery?.publicSearchListings ?? 0).toLocaleString()} />
             <StatCard label="Public resource policies" value={(funnel.discovery?.publicResourcePolicies ?? 0).toLocaleString()} />
+            <StatCard label="Promoted listings" value={(funnel.discovery?.promotedResourcePolicies ?? 0).toLocaleString()} />
             <StatCard label="Saved personal addresses" value={(funnel.engagement?.savedPersonalAddresses ?? 0).toLocaleString()} />
             <StatCard label="Open Play external players" value={(funnel.engagement?.openPlayExternalJoined ?? 0).toLocaleString()} />
             <StatCard label="Open Play payment holds" value={(funnel.engagement?.openPlayActivePaymentHolds ?? 0).toLocaleString()} />
