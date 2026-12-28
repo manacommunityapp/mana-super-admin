@@ -93,10 +93,14 @@ export default function PlatformCommsProvisionPage() {
       {notice && <NotificationBanner variant={notice.variant} onDismiss={() => setNotice(null)}>{notice.text}</NotificationBanner>}
 
       <div className="grid gap-4 md:grid-cols-4">
-        <StatCard label="Pilot KPIs Tracked" value={textOf(pilotKpis, 'activeCommunities', 'totalPilots')} />
-        <StatCard label="SMS Queue" value={smsMessages.length} helper={`Delivered: ${textOf(smsDash, 'deliveredCount', 'sentCount')}`} />
+        <StatCard
+          label="Pilot KPIs (Active)"
+          value={textOf(pilotKpis, 'activeResidents', 'activeCommunities', 'totalPilots')}
+          helper={`Signups: ${textOf(pilotKpis, 'signups')} · Activated: ${textOf(pilotKpis, 'activatedResidents')}`}
+        />
+        <StatCard label="SMS Queue" value={smsMessages.length} helper={`Delivered: ${textOf(smsDash, 'totalDelivered', 'deliveredCount', 'sentCount')}`} />
         <StatCard label="Email Templates" value={emailTemplates.length} helper={`Rules: ${automationRules.length}`} />
-        <StatCard label="DPDP Queue & Keys" value={dataRights.length + partnerKeys.length} helper={`Central Rev: INR ${textOf(centralFinance, 'totalVolume', 'revenue')}`} />
+        <StatCard label="DPDP Queue & Keys" value={dataRights.length + partnerKeys.length} helper={`Central Rev: INR ${textOf(centralFinance, 'totalCollected', 'totalVolume', 'revenue')}`} />
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -227,8 +231,8 @@ export default function PlatformCommsProvisionPage() {
           <Card>
             <CardHeader><CardTitle>Central Multi-Community Treasury</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-sm">
-              <p>Platform Settled Volume: <strong>INR {textOf(centralFinance, 'totalSettled', 'totalVolume')}</strong></p>
-              <p>Active Tax/Fee Rules: <strong>{textOf(centralFinance, 'activeRulesCount', 'communitiesCount')}</strong></p>
+              <p>Platform Settled Volume: <strong>INR {textOf(centralFinance, 'totalCollected', 'totalSettled', 'totalVolume')}</strong></p>
+              <p>Net Position: <strong>INR {textOf(centralFinance, 'netPosition', 'totalOutstanding')}</strong> (Entries: {textOf(centralFinance, 'ledgerPostedEntriesCount', 'activeRulesCount', 'communitiesCount')})</p>
             </CardContent>
           </Card>
         </div>
