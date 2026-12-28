@@ -1,9 +1,9 @@
-import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { getPortalAccessRule } from '@manacommunityapp/auth-sdk';
 import { PortalAccessProvider } from '@manacommunityapp/auth-sdk/react';
 import { createAuthApi, ManaApiError, type StoredUser } from '@manacommunityapp/api-sdk';
 import { AppShell, AuthPanel, Badge, Button, Card, CardContent, Input, NotificationBanner, PageHeader, Spinner, UserProfileMenu } from '@manacommunityapp/ui-kit';
-import { api } from './lib/api';
+import { api, onUnauthorized } from './lib/api';
 import OverviewPage from './OverviewPage';
 import './index.css';
 
@@ -237,10 +237,25 @@ function PlatformWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
 
 export default function App() {
   const [session, setSession] = useState<Session>({ status: 'loading' });
+  const [sessionNotice, setSessionNotice] = useState('');
+  const sessionStatusRef = useRef<Session['status']>('loading');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    sessionStatusRef.current = session.status;
+  }, [session.status]);
+
+  useEffect(() => {
+    return onUnauthorized(() => {
+      if (sessionStatusRef.current !== 'ready') return;
+      sessionStatusRef.current = 'signed-out';
+      setSessionNotice('Your session expired. Please sign in again.');
+      setSession({ status: 'signed-out' });
+    });
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -268,6 +283,7 @@ export default function App() {
   async function handleLogout() {
     setBusy(true);
     try { await auth.logout(); } catch { /* the server session may already have expired */ }
+    setSessionNotice('');
     setSession({ status: 'signed-out' });
     setBusy(false);
   }
@@ -279,7 +295,11 @@ export default function App() {
       description="Use your Mana account to open the platform administrator workspace."
       auth={auth}
       allowSignUp={false}
-      onAuthenticated={async () => { setSession({ status: 'ready', user: await auth.getMe() }); }}
+      notice={sessionNotice || undefined}
+      onAuthenticated={async () => {
+        setSessionNotice('');
+        setSession({ status: 'ready', user: await auth.getMe() });
+      }}
     />
   );
   return <PlatformWorkspace user={session.user} onLogout={() => void handleLogout()} busy={busy} />;
