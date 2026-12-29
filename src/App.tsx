@@ -24,6 +24,12 @@ const PlatformCommsProvisionPage = lazy(() => import('./PlatformCommsProvisionPa
 const EducationSuperAdminPage = lazy(() => import('./EducationSuperAdminPage'));
 const QualityControlPage = lazy(() => import('./QualityControlPage'));
 const PlatformControlCenterPage = lazy(() => import('./control-center/PlatformControlCenterPage'));
+const DirectoryManagementPage = lazy(() => import('./DirectoryManagementPage'));
+const EmailToolsPage = lazy(() => import('./EmailToolsPage'));
+const PilotKpisPage = lazy(() => import('./PilotKpisPage'));
+const PaymentSettingsAnalyticsPage = lazy(() => import('./PaymentSettingsAnalyticsPage'));
+const VerticalAdminPage = lazy(() => import('./VerticalAdminPage'));
+const ClientMigrationPage = lazy(() => import('./ClientMigrationPage'));
 
 const portalName = 'Mana Platform Admin';
 const auth = createAuthApi(api);
@@ -53,15 +59,21 @@ const navGroups = [
     { id: 'communities', label: 'Communities', href: '/communities' },
     { id: 'organisations', label: 'Organisations', href: '/organisations' },
     { id: 'users', label: 'Users', href: '/users' },
+    { id: 'directory', label: 'Directory & Committees', href: '/directory' },
     { id: 'role-templates', label: 'Role templates', href: '/role-templates' },
     { id: 'permissions', label: 'Menu permissions', href: '/permissions' },
     { id: 'subscriptions', label: 'Subscriptions', href: '/subscriptions' },
+    { id: 'payment-settings', label: 'Payment Settings & Analytics', href: '/payment-settings' },
+    { id: 'pilot-kpis', label: 'Pilot KPIs', href: '/pilot-kpis' },
+    { id: 'client-migration', label: 'Client Migration', href: '/client-migration' },
+    { id: 'email-tools', label: 'Email Builder & Logs', href: '/email-tools' },
     { id: 'audit-logs', label: 'Audit logs', href: '/audit-logs' },
     { id: 'comms-provision', label: 'Provisioning, Comms & DPDP', href: '/comms-provision' },
     { id: 'settings', label: 'Platform Settings', href: '/settings' },
   ] },
   { id: 'verticals', title: 'Verticals & Quality', items: [
     { id: 'qa-control', label: 'Quality Control', href: '/qa-control' },
+    { id: 'verticals-admin', label: 'Sports Meta & Jewellery', href: '/verticals-admin' },
     { id: 'cpn', label: 'CPN Network', href: '/cpn' },
     { id: 'fresh-platform', label: 'Mana Fresh Hub', href: '/fresh-platform' },
     { id: 'workforce', label: 'Workforce & HRM', href: '/workforce' },
@@ -102,6 +114,12 @@ const routeIds: Record<string, string> = {
   '/platform-ops': 'platform-ops',
   '/comms-provision': 'comms-provision',
   '/settings': 'settings',
+  '/directory': 'directory',
+  '/email-tools': 'email-tools',
+  '/pilot-kpis': 'pilot-kpis',
+  '/payment-settings': 'payment-settings',
+  '/verticals-admin': 'verticals-admin',
+  '/client-migration': 'client-migration',
 };
 function normalizedPath(pathname: string): string { return pathname.replace(/\/+$/, '') || '/'; }
 function routeId(pathname: string): string | null {
@@ -228,7 +246,7 @@ function PlatformWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
           </div>
         ) : null}
         <Suspense fallback={<div className="grid min-h-48 place-items-center"><Spinner label="Loading workspace module" /></div>}>
-        {isArchitectureRoute(activeItemId) ? <PlatformControlCenterPage pathname={pathname === '/admin/operations' ? '/architecture/operations' : pathname === '/platform/ops' || pathname === '/architecture/showcase' ? '/architecture' : pathname} onNavigate={(href) => navigate({ href })} /> : activeItemId === 'analytics' ? <PlatformAnalyticsPage pathname={pathname} onNavigate={(href) => navigate({ href })} /> : activeItemId === 'communities' ? <CommunitiesPage /> : activeItemId === 'organisations' ? <OrganizationsPage /> : activeItemId === 'cpn' ? <CpnNetworkPage /> : activeItemId === 'fresh-platform' ? <FreshPlatformPage /> : activeItemId === 'workforce' ? <WorkforcePage /> : activeItemId === 'education' ? <EducationSuperAdminPage /> : activeItemId === 'users' ? <UsersPage /> : activeItemId === 'role-templates' ? <RoleTemplatesPage /> : activeItemId === 'permissions' ? <PermissionsPage /> : activeItemId === 'subscriptions' ? <SubscriptionsPage /> : activeItemId === 'audit-logs' ? <AuditLogsPage /> : activeItemId === 'qa-control' ? <QualityControlPage /> : activeItemId === 'platform-ops' ? <PlatformResiliencePage /> : activeItemId === 'comms-provision' ? <PlatformCommsProvisionPage /> : activeItemId === 'settings' ? <PlatformSettingsPage /> : <OverviewPage onNavigate={(href) => navigate({ href })} />}
+        {isArchitectureRoute(activeItemId) ? <PlatformControlCenterPage pathname={pathname === '/admin/operations' ? '/architecture/operations' : pathname === '/platform/ops' || pathname === '/architecture/showcase' ? '/architecture' : pathname} onNavigate={(href) => navigate({ href })} /> : activeItemId === 'analytics' ? <PlatformAnalyticsPage pathname={pathname} onNavigate={(href) => navigate({ href })} /> : activeItemId === 'communities' ? <CommunitiesPage /> : activeItemId === 'organisations' ? <OrganizationsPage /> : activeItemId === 'directory' ? <DirectoryManagementPage /> : activeItemId === 'email-tools' ? <EmailToolsPage /> : activeItemId === 'pilot-kpis' ? <PilotKpisPage /> : activeItemId === 'payment-settings' ? <PaymentSettingsAnalyticsPage /> : activeItemId === 'verticals-admin' ? <VerticalAdminPage /> : activeItemId === 'client-migration' ? <ClientMigrationPage /> : activeItemId === 'cpn' ? <CpnNetworkPage /> : activeItemId === 'fresh-platform' ? <FreshPlatformPage /> : activeItemId === 'workforce' ? <WorkforcePage /> : activeItemId === 'education' ? <EducationSuperAdminPage /> : activeItemId === 'users' ? <UsersPage /> : activeItemId === 'role-templates' ? <RoleTemplatesPage /> : activeItemId === 'permissions' ? <PermissionsPage /> : activeItemId === 'subscriptions' ? <SubscriptionsPage /> : activeItemId === 'audit-logs' ? <AuditLogsPage /> : activeItemId === 'qa-control' ? <QualityControlPage /> : activeItemId === 'platform-ops' ? <PlatformResiliencePage /> : activeItemId === 'comms-provision' ? <PlatformCommsProvisionPage /> : activeItemId === 'settings' ? <PlatformSettingsPage /> : <OverviewPage onNavigate={(href) => navigate({ href })} />}
         </Suspense>
       </AppShell>
     </PortalAccessProvider>

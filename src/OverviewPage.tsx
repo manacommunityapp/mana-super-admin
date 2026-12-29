@@ -56,9 +56,9 @@ export default function OverviewPage({ onNavigate }: Props) {
   const activeCommunities = communities.filter((community) => community.active !== false).length;
   const activeModules = new Set(communities.flatMap((community) => community.enabledModules ?? [])).size;
   const attention = [
-    ...(summary?.transactions.paymentsFailed ? [{ label: 'Payments failed in selected period', value: summary.transactions.paymentsFailed.toLocaleString(), href: '/analytics', tone: 'amber' }] : []),
-    ...(summary?.business.overdueSettlements ? [{ label: 'Overdue settlements', value: summary.business.overdueSettlements.toLocaleString(), href: '/platform-ops', tone: 'rose' }] : []),
-    ...(summary?.unavailableMetrics.length ? [{ label: 'Metrics not reported by the API', value: summary.unavailableMetrics.length.toLocaleString(), href: '/analytics', tone: 'slate' }] : []),
+    ...(summary?.transactions?.paymentsFailed ? [{ label: 'Payments failed in selected period', value: summary.transactions.paymentsFailed.toLocaleString(), href: '/analytics', tone: 'amber' }] : []),
+    ...(summary?.business?.overdueSettlements ? [{ label: 'Overdue settlements', value: summary.business.overdueSettlements.toLocaleString(), href: '/platform-ops', tone: 'rose' }] : []),
+    ...(summary?.unavailableMetrics?.length ? [{ label: 'Metrics not reported by the API', value: summary.unavailableMetrics.length.toLocaleString(), href: '/analytics', tone: 'slate' }] : []),
   ];
   const go = (href: string) => onNavigate?.(href);
   const dateLabel = `${dates.from} — ${dates.to}`;
@@ -83,10 +83,10 @@ export default function OverviewPage({ onNavigate }: Props) {
 
     {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">Overview metrics could not be loaded: {error}</p>}
     <section aria-label="Platform key metrics" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Kpi label="Platform users" value={users?.totalElements.toLocaleString() ?? '—'} note="Registered accounts" color="indigo" icon="♟" />
+      <Kpi label="Platform users" value={users?.totalElements?.toLocaleString() ?? '—'} note="Registered accounts" color="indigo" icon="♟" />
       <Kpi label="Active communities" value={communities.length ? activeCommunities.toLocaleString() : '—'} note={`${communities.length.toLocaleString()} in directory`} color="emerald" icon="⌂" />
-      <Kpi label="Payment volume" value={money(summary?.revenue.gmv)} note={`Selected period · ${dateLabel}`} color="blue" icon="₹" />
-      <Kpi label="Active modules" value={communities.length ? activeModules.toLocaleString() : '—'} note={`${summary?.modules.length ?? 0} with activity`} color="violet" icon="▦" />
+      <Kpi label="Payment volume" value={money(summary?.revenue?.gmv)} note={`Selected period · ${dateLabel}`} color="blue" icon="₹" />
+      <Kpi label="Active modules" value={communities.length ? activeModules.toLocaleString() : '—'} note={`${summary?.modules?.length ?? 0} with activity`} color="violet" icon="▦" />
     </section>
 
     <section className="grid gap-4 xl:grid-cols-[1.02fr_1.45fr_1fr]">
@@ -103,16 +103,16 @@ export default function OverviewPage({ onNavigate }: Props) {
 
       <Card><CardContent className="p-0">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-4"><div><h2 className="font-bold text-slate-950">Community activity</h2><p className="mt-0.5 text-xs text-slate-500">Module usage and transactions · {dateLabel}</p></div><button onClick={() => go('/analytics')} className="text-xs font-bold text-indigo-700 hover:underline">View analytics →</button></div>
-        {summary?.modules.length ? <div className="overflow-x-auto"><table className="w-full min-w-[480px] text-left text-sm"><thead><tr className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><th className="px-4 py-2.5">Module</th><th className="px-3 py-2.5 text-right">Active users</th><th className="px-3 py-2.5 text-right">Orders</th><th className="px-4 py-2.5 text-right">Volume</th></tr></thead><tbody>{summary.modules.slice(0, 6).map((module) => <tr key={module.module} className="border-t border-slate-100"><td className="px-4 py-3 font-semibold text-slate-800">{module.module}</td><td className="px-3 py-3 text-right tabular-nums">{module.activeUsers.toLocaleString()}</td><td className="px-3 py-3 text-right tabular-nums">{module.orderCount.toLocaleString()}</td><td className="px-4 py-3 text-right font-semibold tabular-nums">{money(module.grossPaymentVolume)}</td></tr>)}</tbody></table></div> : <p className="px-4 py-8 text-sm text-slate-500">No module activity was returned for this period.</p>}
+        {summary?.modules?.length ? <div className="overflow-x-auto"><table className="w-full min-w-[480px] text-left text-sm"><thead><tr className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><th className="px-4 py-2.5">Module</th><th className="px-3 py-2.5 text-right">Active users</th><th className="px-3 py-2.5 text-right">Orders</th><th className="px-4 py-2.5 text-right">Volume</th></tr></thead><tbody>{summary.modules.slice(0, 6).map((module) => <tr key={module.module} className="border-t border-slate-100"><td className="px-4 py-3 font-semibold text-slate-800">{module.module}</td><td className="px-3 py-3 text-right tabular-nums">{module.activeUsers.toLocaleString()}</td><td className="px-3 py-3 text-right tabular-nums">{module.orderCount.toLocaleString()}</td><td className="px-4 py-3 text-right font-semibold tabular-nums">{money(module.grossPaymentVolume)}</td></tr>)}</tbody></table></div> : <p className="px-4 py-8 text-sm text-slate-500">No module activity was returned for this period.</p>}
       </CardContent></Card>
 
       <Card><CardContent className="p-4">
         <div className="mb-4 flex items-center justify-between"><div><h2 className="font-bold text-slate-950">Platform snapshot</h2><p className="mt-0.5 text-xs text-slate-500">Current directory and payment totals</p></div><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">Live data</span></div>
         <div className="space-y-4">
-          <Snapshot label="Commission revenue" value={money(summary?.revenue.commission)} />
-          <Snapshot label="Successful payments" value={summary?.transactions.paymentsSucceeded.toLocaleString() ?? '—'} />
-          <Snapshot label="Active vendors" value={summary?.business.activeVendors.toLocaleString() ?? '—'} />
-          <Snapshot label="Paying communities" value={summary?.business.activePayingCommunities?.toLocaleString() ?? '—'} />
+          <Snapshot label="Commission revenue" value={money(summary?.revenue?.commission)} />
+          <Snapshot label="Successful payments" value={summary?.transactions?.paymentsSucceeded?.toLocaleString() ?? '—'} />
+          <Snapshot label="Active vendors" value={summary?.business?.activeVendors?.toLocaleString() ?? '—'} />
+          <Snapshot label="Paying communities" value={summary?.business?.activePayingCommunities?.toLocaleString() ?? '—'} />
           <div className="rounded-xl bg-indigo-50 p-3"><p className="text-xs font-semibold text-indigo-700">KYC and verification</p><p className="mt-1 text-sm text-indigo-950">Review individual records in the Users workspace.</p><button onClick={() => go('/users')} className="mt-2 text-xs font-bold text-indigo-700 hover:underline">Open user directory →</button></div>
         </div>
       </CardContent></Card>
@@ -136,7 +136,7 @@ export default function OverviewPage({ onNavigate }: Props) {
       </CardContent></Card>
       <Card><CardContent className="p-4">
         <div className="mb-4 flex items-center justify-between"><div><h2 className="font-bold text-slate-950">Business pulse</h2><p className="mt-0.5 text-xs text-slate-500">Selected period transaction performance</p></div><span className="text-xl text-emerald-600">↗</span></div>
-        <div className="grid grid-cols-2 gap-3"><Pulse label="Payments started" value={summary?.transactions.paymentsStarted.toLocaleString() ?? '—'} /><Pulse label="Payments failed" value={summary?.transactions.paymentsFailed.toLocaleString() ?? '—'} /><Pulse label="Completed orders" value={summary?.business.completedOrders.toLocaleString() ?? '—'} /><Pulse label="Completed bookings" value={summary?.business.completedBookings.toLocaleString() ?? '—'} /></div>
+        <div className="grid grid-cols-2 gap-3"><Pulse label="Payments started" value={summary?.transactions?.paymentsStarted?.toLocaleString() ?? '—'} /><Pulse label="Payments failed" value={summary?.transactions?.paymentsFailed?.toLocaleString() ?? '—'} /><Pulse label="Completed orders" value={summary?.business?.completedOrders?.toLocaleString() ?? '—'} /><Pulse label="Completed bookings" value={summary?.business?.completedBookings?.toLocaleString() ?? '—'} /></div>
         <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500">Metrics shown are returned by platform APIs for {dateLabel}. Unreported values are left blank.</p>
       </CardContent></Card>
     </section>

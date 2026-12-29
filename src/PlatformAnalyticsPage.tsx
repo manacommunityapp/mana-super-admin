@@ -47,6 +47,14 @@ export function resolveSuperAdminAnalyticsLink(href: string | null): string | nu
   return href ? (PLATFORM_ROUTE_MAP[href] ?? null) : null;
 }
 
+export type DashboardMode = 'all' | 'executive' | 'operations' | 'revenue';
+
+const DASHBOARD_MODE_MATCHERS: Record<Exclude<DashboardMode, 'all'>, RegExp> = {
+  executive: /platform|overview|growth|summary|community|tenant|adoption/i,
+  operations: /ops|sla|health|reliability|privacy|audit|security|helpdesk|support/i,
+  revenue: /revenue|finance|payment|billing|subscription|commerce|saas/i,
+};
+
 export default function PlatformAnalyticsPage({
   pathname,
   onNavigate,
@@ -55,6 +63,7 @@ export default function PlatformAnalyticsPage({
   onNavigate(href: string): void;
 }) {
   const [search, setSearch] = useState(() => window.location.search);
+  const [dashboardMode, setDashboardMode] = useState<DashboardMode>('all');
   const { moduleKey, pageKey, from, to } = parseAnalyticsLocation(pathname, search);
 
   const [modules, setModules] = useState<AnalyticsModuleInfo[] | null>(null);
@@ -128,18 +137,39 @@ export default function PlatformAnalyticsPage({
   }
 
   if (!moduleKey) {
+    const visibleModules = modules && dashboardMode !== 'all'
+      ? modules.filter((m) => DASHBOARD_MODE_MATCHERS[dashboardMode].test(`${m.key} ${m.label} ${m.group} ${m.description}`))
+      : modules;
     return (
-      <div className="space-y-3">
-        <div className="flex justify-end">
-          <Button size="sm" variant="outline" onClick={() => onNavigate('/analytics/reports')}>Open Reports Centre</Button>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Dashboard mode">
+            {(
+              [
+                ['all', 'All Modes'],
+                ['executive', 'Executive'],
+                ['operations', 'Operations & SLA'],
+                ['revenue', 'Revenue & Payments'],
+              ] as Array<[DashboardMode, string]>
+            ).map(([mode, label]) => (
+              <Button key={mode} size="sm" variant={dashboardMode === mode ? 'primary' : 'outline'} onClick={() => setDashboardMode(mode)}>
+                {label}
+              </Button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => onNavigate('/pilot-kpis')}>Pilot KPIs</Button>
+            <Button size="sm" variant="outline" onClick={() => onNavigate('/payment-settings')}>Payment Analytics</Button>
+            <Button size="sm" variant="outline" onClick={() => onNavigate('/analytics/reports')}>Open Reports Centre</Button>
+          </div>
         </div>
         <AnalyticsHubIndexView
           title="Platform analytics"
           description="Cross-community footprint, SaaS plans, module revenue, platform reliability and privacy SLAs"
-          modules={modules}
+          modules={visibleModules}
           loading={modulesLoading}
           error={modulesError}
-          emptyMessage="No platform analytics modules are available."
+          emptyMessage={dashboardMode === 'all' ? 'No platform analytics modules are available.' : 'No analytics modules match this dashboard mode.'}
           onRetry={() => void loadModules()}
           onOpenModule={(key) => pushAnalytics(`/analytics/${encodeURIComponent(key)}`)}
         />
