@@ -4,6 +4,7 @@ import {
   buildTopologyNodes,
   computeErGraphLayout,
   computeTopologyLayout,
+  environmentOf,
   filterApiCatalog,
   filterDetailedSchema,
   formatLatency,
@@ -123,4 +124,11 @@ test('computeTopologyLayout and computeErGraphLayout generate valid coordinates 
   const erFull = computeErGraphLayout(tables, rels, 10);
   assert.equal(erFull.edges.length, 1);
   assert.equal(erFull.truncatedCount, 0);
+});
+
+test('environmentOf reads the site from its address', () => {
+  assert.equal(environmentOf('platform.dev.manacommunityhub.com'), 'DEVELOPMENT');
+  assert.equal(environmentOf('platform.manacommunityhub.com'), 'PRODUCTION');
+  assert.equal(environmentOf('devices.manacommunityhub.com'), 'PRODUCTION');
+  assert.equal(environmentOf('localhost'), 'LOCAL');
 });

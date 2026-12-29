@@ -137,9 +137,9 @@ export default function FreshPlatformPage() {
       <div className="flex flex-wrap gap-2">
         {([
           ['pnl', 'P&L & Settlements'],
-          ['cities', `Cities (${cities.length}) & Hubs (${locations.length})`],
-          ['approvals', `Approvals (${capabilities.length + pendingPricing.length})`],
-          ['recalls', `Food Recalls (${recalls.length})`],
+          ['cities', `Cities (${countOf(problems, cities.length, 'cities')}) & Hubs (${countOf(problems, locations.length, 'locations')})`],
+          ['approvals', `Approvals (${countOf(problems, capabilities.length + pendingPricing.length, 'pending capabilities', 'pending prices')})`],
+          ['recalls', `Food Recalls (${countOf(problems, recalls.length, 'recalls')})`],
         ] as const).map(([key, label]) => (
           <Button key={key} size="sm" variant={tab === key ? 'primary' : 'outline'} onClick={() => setTab(key)}>
             {label}
@@ -161,7 +161,7 @@ export default function FreshPlatformPage() {
           </div>
           <Card><CardContent className="space-y-3 p-5">
             <div className="flex items-center justify-between">
-              <h2 className="font-semibold">Vendor P&L Breakdown ({pnl?.vendorPnl?.length ?? 0})</h2>
+              <h2 className="font-semibold">Vendor P&L Breakdown ({countOf(problems, pnl?.vendorPnl?.length ?? 0, 'profit and loss')})</h2>
               <Button size="sm" disabled={busy} onClick={() => void runAction(async () => { const res = await freshApi.runWeeklySettlements(); setNotice(`Generated ${res.length} weekly settlements.`); })}>
                 Run Weekly Settlements
               </Button>
@@ -189,7 +189,7 @@ export default function FreshPlatformPage() {
             </form>
           </CardContent></Card>
           <Card><CardContent className="space-y-2 p-5 text-sm">
-            <h2 className="font-semibold">Active Cities & Zones ({cities.length})</h2>
+            <h2 className="font-semibold">Active Cities & Zones ({countOf(problems, cities.length, 'cities')})</h2>
             {cities.map((c) => (
               <div key={c.id} className="rounded border p-2.5">
                 <div className="flex justify-between font-medium"><span>{c.name} ({c.code})</span><Badge variant={c.isActive ? 'success' : 'default'}>{c.state}</Badge></div>
@@ -201,7 +201,7 @@ export default function FreshPlatformPage() {
       ) : tab === 'approvals' ? (
         <div className="grid gap-4 md:grid-cols-2">
           <Card><CardContent className="space-y-3 p-5 text-sm">
-            <h2 className="font-semibold">Pending Vendor Capabilities ({capabilities.length})</h2>
+            <h2 className="font-semibold">Pending Vendor Capabilities ({countOf(problems, capabilities.length, 'pending capabilities')})</h2>
             {capabilities.map((c) => (
               <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded border p-3">
                 <div>
@@ -216,7 +216,7 @@ export default function FreshPlatformPage() {
             ))}
           </CardContent></Card>
           <Card><CardContent className="space-y-3 p-5 text-sm">
-            <h2 className="font-semibold">Pending Pricing Approvals ({pendingPricing.length})</h2>
+            <h2 className="font-semibold">Pending Pricing Approvals ({countOf(problems, pendingPricing.length, 'pending prices')})</h2>
             {pendingPricing.map((p) => (
               <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded border p-3">
                 <div>
@@ -246,7 +246,7 @@ export default function FreshPlatformPage() {
             </form>
           </CardContent></Card>
           <Card><CardContent className="space-y-2 p-5 text-sm">
-            <h2 className="font-semibold">Active & Past Recalls ({recalls.length})</h2>
+            <h2 className="font-semibold">Active & Past Recalls ({countOf(problems, recalls.length, 'recalls')})</h2>
             {recalls.map((r) => (
               <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded border p-3">
                 <div>

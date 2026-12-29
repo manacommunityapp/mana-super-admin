@@ -490,3 +490,10 @@ export function computeErGraphLayout(tables: DetailedDbTableSchema[], relationsh
     truncatedCount: Math.max(0, tables.length - shown.length),
   };
 }
+
+/** Which site this is, from its address. The build type is "production" on every deployed site, the dev one included. */
+export function environmentOf(hostname: string): string {
+  if (hostname === 'localhost' || hostname === '127.0.0.1') return 'LOCAL';
+  const known: Record<string, string> = { dev: 'DEVELOPMENT', qa: 'QA', test: 'TEST', staging: 'STAGING', uat: 'UAT' };
+  return hostname.split('.').map((part) => known[part]).find(Boolean) ?? 'PRODUCTION';
+}
