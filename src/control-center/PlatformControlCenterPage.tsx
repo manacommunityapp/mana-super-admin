@@ -20,6 +20,7 @@ import {
   buildTopologyNodes,
   computeErGraphLayout,
   computeTopologyLayout,
+  environmentOf,
   filterApiCatalog,
   filterDetailedSchema,
   formatBytes,
@@ -121,7 +122,7 @@ export default function PlatformControlCenterPage({
   const [logLines, setLogLines] = useState(200);
   const [logsLoading, setLogsLoading] = useState(false);
 
-  const envLabel = (import.meta.env.VITE_APP_ENV as string | undefined) || import.meta.env.MODE.toUpperCase();
+  const envLabel = (import.meta.env.VITE_APP_ENV as string | undefined) || environmentOf(window.location.hostname);
   const isProdEnv = envLabel.toUpperCase().includes('PROD');
 
   const loadCore = useCallback(async () => {
@@ -548,7 +549,7 @@ function CommandCenterView({
                   </tbody>
                 </table>
               </div>
-            ) : <EmptyState title="No service probes returned" description="Check SUPER_ADMIN connectivity to /api/admin/ops/overview." />}
+            ) : <EmptyState title={overview ? 'No service probes returned' : 'Service health is unavailable'} description="Check SUPER_ADMIN connectivity to /api/admin/ops/overview." />}
             {overviewEnv ? <SourceTag source={overviewEnv.source} fetchedAt={overviewEnv.fetchedAt} error={overviewEnv.error} /> : null}
           </CardContent>
         </Card>
@@ -567,7 +568,7 @@ function CommandCenterView({
                 </div>
                 <Button size="sm" variant="outline" disabled={busy} onClick={() => void onAcknowledge(inc.id)}>Acknowledge</Button>
               </div>
-            )) : <p className="text-sm text-slate-500">No active live-probe incidents.</p>}
+            )) : <p className="text-sm text-slate-500">{overview ? 'No active live-probe incidents.' : 'Incidents are unavailable. There may be some that are not shown here.'}</p>}
 
             {snapshot?.openAlerts.length ? (
               <div className="space-y-2 border-t pt-3">
@@ -601,7 +602,7 @@ function CommandCenterView({
                 <p className="mt-1 text-slate-600">{f.errorMessage}</p>
                 <p className="mt-0.5 font-mono text-[11px] text-slate-500">Correlation: {f.correlationId} · {formatLatency(f.latencyMs)} · {formatTimestamp(f.timestamp)}</p>
               </div>
-            )) : <p className="text-sm text-slate-500">No 5xx failures recorded by the in-memory collector.</p>}
+            )) : <p className="text-sm text-slate-500">{overview ? 'No 5xx failures recorded by the in-memory collector.' : 'Failures are unavailable. There may be some that are not shown here.'}</p>}
             <Button size="sm" variant="outline" onClick={() => onNavigate('/architecture/logs')}>Open Logs &amp; Traces</Button>
           </CardContent>
         </Card>
@@ -1004,7 +1005,7 @@ function TenantHealthView({
                 </tbody>
               </table>
             </div>
-          ) : <EmptyState title="No tenant health rows returned" description="Tenant health reads live counts from manacommunity.community." />}
+          ) : <EmptyState title={snapshotEnv?.data ? 'No tenant health rows returned' : 'Tenant health is unavailable'} description="Tenant health reads live counts from manacommunity.community." />}
           {snapshotEnv ? <SourceTag source={snapshotEnv.source} fetchedAt={snapshotEnv.fetchedAt} error={snapshotEnv.error} /> : null}
         </CardContent>
       </Card>
@@ -1442,7 +1443,7 @@ function ApiCatalogView({
             </Card>
           ))}
         </div>
-      ) : <EmptyState title="No API endpoints matched" description={catalogEnv?.error || 'Try clearing your search or HTTP method filter.'} />}
+      ) : <EmptyState title={catalogEnv?.error ? 'The API catalog is unavailable' : 'No API endpoints matched'} description={catalogEnv?.error || 'Try clearing your search or HTTP method filter.'} />}
       {catalogEnv ? <SourceTag source={catalogEnv.source} fetchedAt={catalogEnv.fetchedAt} error={catalogEnv.error} /> : null}
     </div>
   );
@@ -1552,7 +1553,7 @@ function LogsAndTracesView({
               </div>
               <Button size="sm" variant="outline" onClick={() => { onChangeLogSearch(f.correlationId); onReload(); }}>Trace in Logs</Button>
             </div>
-          )) : <p className="text-sm text-slate-500">No recent 5xx failures recorded.</p>}
+          )) : <p className="text-sm text-slate-500">{overview ? 'No recent 5xx failures recorded.' : 'Failures are unavailable. There may be some that are not shown here.'}</p>}
         </CardContent>
       </Card>
     </div>
@@ -1629,7 +1630,7 @@ function OperationsView({
                 <span>{p.pipeline} · {p.deployedEnvironment}</span>
                 <Badge variant={healthBadgeVariant(p.status)}>{p.status}</Badge>
               </div>
-            )) : <EmptyState title="No deployment events recorded" description="Deploy history populates from manacommunity.platform_deploy_events." />}
+            )) : <EmptyState title={snapshot || overview ? 'No deployment events recorded' : 'Deployment events are unavailable'} description="Deploy history populates from manacommunity.platform_deploy_events." />}
           </CardContent>
         </Card>
       </div>

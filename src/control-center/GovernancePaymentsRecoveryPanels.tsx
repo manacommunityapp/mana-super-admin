@@ -208,7 +208,7 @@ export function GovernanceChangesView() {
                 </p>
               </div>
             )) : (
-              <EmptyState title="No change requests" description={env?.data?.message || env?.error || 'Submit a sensitive config, flag, or deployment change request.'} />
+              <EmptyState title={env?.error ? 'Change requests are unavailable' : 'No change requests'} description={env?.data?.message || env?.error || 'Submit a sensitive config, flag, or deployment change request.'} />
             )}
           </CardContent>
         </Card>
@@ -383,7 +383,7 @@ export function AppsAndRecoveryView({ onNavigate }: { onNavigate(href: string): 
                 </div>
                 <Badge variant={healthBadgeVariant(b.status)}>{b.status}</Badge>
               </div>
-            )) : <EmptyState title="No backup records" description={backups?.message || backupsEnv?.error || 'Backup metadata populates platform_backup_history.'} />}
+            )) : <EmptyState title={backupsEnv?.error ? 'Backup records are unavailable' : 'No backup records'} description={backups?.message || backupsEnv?.error || 'Backup metadata populates platform_backup_history.'} />}
           </CardContent>
         </Card>
 
@@ -398,7 +398,7 @@ export function AppsAndRecoveryView({ onNavigate }: { onNavigate(href: string): 
                 </div>
                 <Badge variant={healthBadgeVariant(r.status)}>{r.status}</Badge>
               </div>
-            )) : <EmptyState title="No restore test records" description={restores?.message || restoresEnv?.error || 'Restore drills populate platform_restore_test_history.'} />}
+            )) : <EmptyState title={restoresEnv?.error ? 'Restore test records are unavailable' : 'No restore test records'} description={restores?.message || restoresEnv?.error || 'Restore drills populate platform_restore_test_history.'} />}
           </CardContent>
         </Card>
       </div>

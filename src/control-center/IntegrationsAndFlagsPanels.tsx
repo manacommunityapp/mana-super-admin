@@ -167,7 +167,7 @@ export function IntegrationsCenterView() {
               </table>
             </div>
           ) : (
-            <EmptyState title="No webhook inbox rows" description={inboxEnv?.error || `No ${statusFilter} webhook deliveries found.`} />
+            <EmptyState title={inboxEnv?.error ? 'The webhook inbox is unavailable' : 'No webhook inbox rows'} description={inboxEnv?.error || `No ${statusFilter} webhook deliveries found.`} />
           )}
         </CardContent>
       </Card>
@@ -287,7 +287,7 @@ export function FeatureFlagsView() {
                 </table>
               </div>
             ) : (
-              <EmptyState title="No canary flags configured" description={flagsEnv?.error || 'Create a feature flag using the panel on the right.'} />
+              <EmptyState title={flagsEnv?.error ? 'Canary flags are unavailable' : 'No canary flags configured'} description={flagsEnv?.error || 'Create a feature flag using the panel on the right.'} />
             )}
           </CardContent>
         </Card>
