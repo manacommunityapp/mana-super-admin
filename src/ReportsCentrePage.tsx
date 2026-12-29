@@ -13,6 +13,8 @@ import {
   Spinner,
 } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
+import { LoadProblemsBanner } from './lib/LoadProblemsBanner';
+import { countOf, NO_PROBLEMS, trackLoads } from './lib/loadProblems';
 
 type ListResp<T> = { available: boolean; message: string; items: T[] };
 type SavedReport = { id: number; name: string; module_key: string; page_key: string; created_by: string; created_at: string };
@@ -24,6 +26,7 @@ export default function ReportsCentrePage({ onBack }: { onBack(): void }) {
   const [schedules, setSchedules] = useState<ListResp<ScheduleRow> | null>(null);
   const [exportsList, setExportsList] = useState<ListResp<ExportRow> | null>(null);
   const [loading, setLoading] = useState(true);
+  const [problems, setProblems] = useState(NO_PROBLEMS);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ variant: 'success' | 'error'; text: string } | null>(null);
 
@@ -33,14 +36,16 @@ export default function ReportsCentrePage({ onBack }: { onBack(): void }) {
 
   const load = useCallback(async () => {
     setLoading(true);
+    const loads = trackLoads();
     const [s, sc, ex] = await Promise.all([
-      api.get<ListResp<SavedReport>>('/v1/analytics/reports/saved').catch(() => null),
-      api.get<ListResp<ScheduleRow>>('/v1/analytics/reports/schedules').catch(() => null),
-      api.get<ListResp<ExportRow>>('/v1/analytics/reports/exports').catch(() => null),
+      loads.load('saved reports', api.get<ListResp<SavedReport>>('/v1/analytics/reports/saved'), null),
+      loads.load('schedules', api.get<ListResp<ScheduleRow>>('/v1/analytics/reports/schedules'), null),
+      loads.load('export history', api.get<ListResp<ExportRow>>('/v1/analytics/reports/exports'), null),
     ]);
     setSaved(s);
     setSchedules(sc);
     setExportsList(ex);
+    setProblems(loads.problems());
     setLoading(false);
   }, []);
 
@@ -68,9 +73,24 @@ export default function ReportsCentrePage({ onBack }: { onBack(): void }) {
     }
   }
 
-  function exportCsvUrl(mod: string, page: string) {
-    const base = ((import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api').replace(/\/+$/, '');
-    return `${base}/v1/analytics/reports/${encodeURIComponent(mod)}/${encodeURIComponent(page)}/export.csv`;
+  async function exportCsv(mod: string, page: string) {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const csv = await api.get<string>(`/v1/analytics/reports/${encodeURIComponent(mod)}/${encodeURIComponent(page)}/export.csv`, { raw: true, timeoutMs: 60_000 });
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${mod}-${page}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (cause) {
+      setNotice({ variant: 'error', text: cause instanceof Error ? cause.message : 'Could not export the report.' });
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -88,10 +108,11 @@ export default function ReportsCentrePage({ onBack }: { onBack(): void }) {
 
       {notice ? <NotificationBanner variant={notice.variant} onDismiss={() => setNotice(null)}>{notice.text}</NotificationBanner> : null}
 
+      {loading ? null : <LoadProblemsBanner problems={problems} onRetry={() => void load()} />}
       {loading ? <Spinner label="Loading reports centre" /> : (
         <div className="grid gap-4 lg:grid-cols-3">
           <Card className="lg:col-span-2">
-            <CardHeader><CardTitle>Saved Reports ({saved?.items.length ?? 0})</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Saved Reports ({countOf(problems, saved?.items.length ?? 0, 'saved reports')})</CardTitle></CardHeader>
             <CardContent className="space-y-2">
               {saved?.available && saved.items.length ? saved.items.map((r) => (
                 <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded border p-3 text-xs">
@@ -99,15 +120,10 @@ export default function ReportsCentrePage({ onBack }: { onBack(): void }) {
                     <p className="font-semibold">{r.name}</p>
                     <p className="font-mono text-slate-500">{r.module_key} / {r.page_key} · by {r.created_by}</p>
                   </div>
-                  <a
-                    href={exportCsvUrl(r.module_key, r.page_key)}
-                    className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-50"
-                  >
-                    Export CSV
-                  </a>
+                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void exportCsv(r.module_key, r.page_key)}>Export CSV</Button>
                 </div>
               )) : (
-                <EmptyState title="No saved reports" description={saved?.message || 'Save a report configuration to export or schedule it.'} />
+                <EmptyState title={problems.failed.has('saved reports') ? 'Saved reports are not available' : 'No saved reports'} description={saved?.message || (problems.failed.has('saved reports') ? 'See the message at the top of the page.' : 'Save a report configuration to export or schedule it.')} />
               )}
             </CardContent>
           </Card>
@@ -138,26 +154,26 @@ export default function ReportsCentrePage({ onBack }: { onBack(): void }) {
       {!loading ? (
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
-            <CardHeader><CardTitle>Recurring Schedules ({schedules?.items.length ?? 0})</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Recurring Schedules ({countOf(problems, schedules?.items.length ?? 0, 'schedules')})</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-xs">
               {schedules?.available && schedules.items.length ? schedules.items.map((s) => (
                 <div key={s.id} className="flex items-center justify-between rounded border p-2.5">
                   <span className="font-mono">Report #{s.saved_report_id} · {s.frequency} · {s.format}</span>
                   <Badge variant={s.enabled ? 'success' : 'default'}>{s.enabled ? 'Enabled' : 'Paused'}</Badge>
                 </div>
-              )) : <p className="text-slate-500">{schedules?.message || 'No recurring schedules configured.'}</p>}
+              )) : <p className="text-slate-500">{schedules?.message || (problems.failed.has('schedules') ? 'Not available.' : 'No recurring schedules configured.')}</p>}
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader><CardTitle>Export Audit History ({exportsList?.items.length ?? 0})</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Export Audit History ({countOf(problems, exportsList?.items.length ?? 0, 'export history')})</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-xs">
               {exportsList?.available && exportsList.items.length ? exportsList.items.map((e) => (
                 <div key={e.id} className="flex items-center justify-between rounded border p-2.5">
                   <span className="font-mono">{e.module_key}/{e.page_key} ({e.format})</span>
                   <span className="text-slate-500">{e.row_count} rows · {e.exported_by}</span>
                 </div>
-              )) : <p className="text-slate-500">{exportsList?.message || 'No exports logged yet.'}</p>}
+              )) : <p className="text-slate-500">{exportsList?.message || (problems.failed.has('export history') ? 'Not available.' : 'No exports logged yet.')}</p>}
             </CardContent>
           </Card>
         </div>

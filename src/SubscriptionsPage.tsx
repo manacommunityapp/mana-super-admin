@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { createPlatformAdminApi, type PlatformCommunitySummary, type PlatformSubscription, type PlatformSubscriptionRequest, type PlatformSubscriptionStatus } from '@manacommunityapp/api-sdk';
 import { Badge, Button, Card, CardContent, DataTable, EmptyState, Input, PageHeader, Spinner, type DataTableColumn } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
+import { localDate } from './lib/dates';
 
 const platformApi = createPlatformAdminApi(api);
 const states: PlatformSubscriptionStatus[] = ['ACTIVE', 'TRIALING', 'PAST_DUE', 'PAUSED', 'CANCELLED', 'EXPIRED'];
 type Draft = { communityId: string; externalReference: string; planCode: string; planName: string; recurringAmount: string; billingPeriodMonths: string; status: PlatformSubscriptionStatus; currentPeriodStart: string; currentPeriodEnd: string };
-const emptyDraft = (): Draft => ({ communityId: '', externalReference: '', planCode: '', planName: '', recurringAmount: '0.00', billingPeriodMonths: '1', status: 'TRIALING', currentPeriodStart: new Date().toISOString().slice(0, 10), currentPeriodEnd: '' });
+const emptyDraft = (): Draft => ({ communityId: '', externalReference: '', planCode: '', planName: '', recurringAmount: '0.00', billingPeriodMonths: '1', status: 'TRIALING', currentPeriodStart: localDate(), currentPeriodEnd: '' });
 const statusVariant = (status: PlatformSubscriptionStatus) => status === 'ACTIVE' ? 'success' : status === 'PAST_DUE' ? 'warning' : status === 'CANCELLED' || status === 'EXPIRED' ? 'danger' : 'default';
 
 export default function SubscriptionsPage() {

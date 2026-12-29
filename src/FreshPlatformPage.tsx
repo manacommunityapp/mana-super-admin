@@ -10,6 +10,8 @@ import type {
 } from '@manacommunityapp/types';
 import { Badge, Button, Card, CardContent, Input, NotificationBanner, PageHeader, Spinner, StatCard } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
+import { LoadProblemsBanner } from './lib/LoadProblemsBanner';
+import { countOf, NO_PROBLEMS, trackLoads } from './lib/loadProblems';
 
 const freshApi = createFreshApi(api);
 type Tab = 'pnl' | 'cities' | 'approvals' | 'recalls';
@@ -34,6 +36,7 @@ export default function FreshPlatformPage() {
   const [recallSeverity, setRecallSeverity] = useState<'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'>('HIGH');
 
   const [loading, setLoading] = useState(true);
+  const [problems, setProblems] = useState(NO_PROBLEMS);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -42,13 +45,14 @@ export default function FreshPlatformPage() {
     setLoading(true);
     setError('');
     try {
+      const loads = trackLoads();
       const [pnlData, cityList, locList, capList, priceList, recallList] = await Promise.all([
-        freshApi.getPnlDashboard().catch(() => null),
-        freshApi.getCities().catch(() => []),
-        freshApi.getLocations().catch(() => []),
-        freshApi.getPendingCapabilities().catch(() => []),
-        freshApi.getPendingPricingApprovals().catch(() => []),
-        freshApi.getRecalls().catch(() => []),
+        loads.load('profit and loss', freshApi.getPnlDashboard(), null),
+        loads.load('cities', freshApi.getCities(), []),
+        loads.load('locations', freshApi.getLocations(), []),
+        loads.load('pending capabilities', freshApi.getPendingCapabilities(), []),
+        loads.load('pending prices', freshApi.getPendingPricingApprovals(), []),
+        loads.load('recalls', freshApi.getRecalls(), []),
       ]);
       setPnl(pnlData);
       setCities(cityList);
@@ -56,6 +60,7 @@ export default function FreshPlatformPage() {
       setCapabilities(capList);
       setPendingPricing(priceList);
       setRecalls(recallList);
+      setProblems(loads.problems());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to load Mana Fresh platform console.');
     } finally {
@@ -107,6 +112,20 @@ export default function FreshPlatformPage() {
     }
   }
 
+  async function runAction(request: () => Promise<unknown>) {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await request();
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not complete that action.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -129,20 +148,21 @@ export default function FreshPlatformPage() {
       </div>
 
       {error ? <NotificationBanner variant="error">{error}</NotificationBanner> : null}
+      {loading ? null : <LoadProblemsBanner problems={problems} onRetry={() => void load()} />}
       {notice ? <NotificationBanner variant="success">{notice}</NotificationBanner> : null}
 
       {loading ? <div className="grid min-h-36 place-items-center"><Spinner label="Loading Fresh platform telemetry" /></div> : tab === 'pnl' ? (
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Fresh GMV" value={`₹${Number(pnl?.gmv ?? 0).toLocaleString()}`} />
-            <StatCard label="Platform Revenue" value={`₹${Number(pnl?.platformRevenue ?? 0).toLocaleString()}`} />
-            <StatCard label="Take Rate" value={`${pnl?.takeRatePercent ?? 0}%`} />
-            <StatCard label="Commissions" value={`₹${Number(pnl?.totalCommissions ?? 0).toLocaleString()}`} />
+            <StatCard label="Fresh GMV" value={countOf(problems, `₹${Number(pnl?.gmv ?? 0).toLocaleString()}`, 'profit and loss')} />
+            <StatCard label="Platform Revenue" value={countOf(problems, `₹${Number(pnl?.platformRevenue ?? 0).toLocaleString()}`, 'profit and loss')} />
+            <StatCard label="Take Rate" value={countOf(problems, `${pnl?.takeRatePercent ?? 0}%`, 'profit and loss')} />
+            <StatCard label="Commissions" value={countOf(problems, `₹${Number(pnl?.totalCommissions ?? 0).toLocaleString()}`, 'profit and loss')} />
           </div>
           <Card><CardContent className="space-y-3 p-5">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold">Vendor P&L Breakdown ({pnl?.vendorPnl?.length ?? 0})</h2>
-              <Button size="sm" disabled={busy} onClick={() => void freshApi.runWeeklySettlements().then((res: Array<Record<string, unknown>>) => { setNotice(`Generated ${res.length} weekly settlements.`); return load(); })}>
+              <Button size="sm" disabled={busy} onClick={() => void runAction(async () => { const res = await freshApi.runWeeklySettlements(); setNotice(`Generated ${res.length} weekly settlements.`); })}>
                 Run Weekly Settlements
               </Button>
             </div>
@@ -189,8 +209,8 @@ export default function FreshPlatformPage() {
                   <div className="text-xs text-slate-500">{c.capabilityType} · FSSAI {c.fssaiLicenseNumber || '—'}</div>
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" disabled={busy} onClick={() => void freshApi.reviewCapability(c.id, true).then(load)}>Approve</Button>
-                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void freshApi.reviewCapability(c.id, false, 'Incomplete docs').then(load)}>Reject</Button>
+                  <Button size="sm" disabled={busy} onClick={() => void runAction(() => freshApi.reviewCapability(c.id, true))}>Approve</Button>
+                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void runAction(() => freshApi.reviewCapability(c.id, false, 'Incomplete docs'))}>Reject</Button>
                 </div>
               </div>
             ))}
@@ -203,7 +223,7 @@ export default function FreshPlatformPage() {
                   <div className="font-medium">{p.productName || `Product #${p.vendorProductId}`}</div>
                   <div className="text-xs text-slate-500">Cost ₹{p.vendorCostPrice} · Resident ₹{p.residentSellingPrice}</div>
                 </div>
-                <Button size="sm" disabled={busy} onClick={() => void freshApi.approvePricing(p.id).then(load)}>Approve</Button>
+                <Button size="sm" disabled={busy} onClick={() => void runAction(() => freshApi.approvePricing(p.id))}>Approve</Button>
               </div>
             ))}
           </CardContent></Card>
@@ -236,7 +256,7 @@ export default function FreshPlatformPage() {
                 <div className="flex items-center gap-2">
                   <Badge>{r.status}</Badge>
                   {r.status !== 'COMPLETED' ? (
-                    <Button size="sm" variant="outline" disabled={busy} onClick={() => void freshApi.processRecallRefunds(r.id).then(load)}>Process Refunds</Button>
+                    <Button size="sm" variant="outline" disabled={busy} onClick={() => void runAction(() => freshApi.processRecallRefunds(r.id))}>Process Refunds</Button>
                   ) : null}
                 </div>
               </div>
