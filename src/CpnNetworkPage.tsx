@@ -3,6 +3,8 @@ import { createAutomationApi, createEcosystemApi, type AutomationFeedModerationR
 import type { CpnDirectoryProfile, CpnPostSummary } from '@manacommunityapp/types';
 import { Badge, Button, Card, CardContent, Input, NotificationBanner, PageHeader, Spinner, Textarea } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
+import { LoadProblemsBanner } from './lib/LoadProblemsBanner';
+import { countOf, NO_PROBLEMS, trackLoads } from './lib/loadProblems';
 
 const eco = createEcosystemApi(api);
 const automationApi = createAutomationApi();
@@ -13,19 +15,24 @@ export default function CpnNetworkPage() {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [loading, setLoading] = useState(true);
+  const [problems, setProblems] = useState(NO_PROBLEMS);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const [modByAi, setModByAi] = useState(false);
   const [modResult, setModResult] = useState<AutomationFeedModerationResult | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
+      const loads = trackLoads();
       const [f, d] = await Promise.all([
-        eco.getCpnFeed().catch(() => []),
-        eco.getCpnDirectory().catch(() => []),
+        loads.load('the feed', eco.getCpnFeed(), []),
+        loads.load('the directory', eco.getCpnDirectory(), []),
       ]);
       setFeed(Array.isArray(f) ? f : []);
       setDirectory(Array.isArray(d) ? d : []);
+      setProblems(loads.problems());
     } finally {
       setLoading(false);
     }
@@ -37,12 +44,16 @@ export default function CpnNetworkPage() {
     event.preventDefault();
     if (!content.trim()) return;
     setBusy(true);
+    setNotice('');
+    setError('');
     try {
       await eco.createCpnPost({ title: title.trim() || undefined, content: content.trim() });
       setTitle('');
       setContent('');
       setNotice('CPN broadcast published.');
       await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not publish the update.');
     } finally {
       setBusy(false);
     }
@@ -55,6 +66,8 @@ export default function CpnNetworkPage() {
         description="Manage cross-community business network directory, federation updates, and CPN posts."
         actions={<Button size="sm" variant="outline" onClick={() => void load()} disabled={loading}>Refresh</Button>}
       />
+      {loading ? null : <LoadProblemsBanner problems={problems} onRetry={() => void load()} />}
+      {error ? <NotificationBanner variant="error">{error}</NotificationBanner> : null}
       {notice ? <NotificationBanner variant="success">{notice}</NotificationBanner> : null}
 
       <Card><CardContent className="space-y-3 p-5">
@@ -68,13 +81,16 @@ export default function CpnNetworkPage() {
               try {
                 const res = await automationApi.moderateFeedContent({ content: content.trim() });
                 setModResult(res.data);
+                setModByAi(res.status === 'success');
               } finally { setBusy(false); }
             })()}>AI Moderate Post</Button>
             <Button type="submit" size="sm" disabled={busy}>Publish CPN post</Button>
           </div>
           {modResult ? (
             <p className="rounded-lg border border-indigo-200 bg-indigo-50 p-2.5 text-xs text-indigo-900">
-              AI Moderation: <strong>{modResult.approved ? 'APPROVED' : 'FLAGGED'}</strong> · {modResult.guidance}
+              {modByAi
+                ? <>AI Moderation: <strong>{modResult.approved ? 'APPROVED' : 'FLAGGED'}</strong> · {modResult.guidance}</>
+                : <>AI moderation is not available right now. A simple word check {modResult.flags.length ? 'found words that need a review' : 'found nothing, but the post has not been moderated'}.</>}
             </p>
           ) : null}
         </form>
@@ -83,7 +99,7 @@ export default function CpnNetworkPage() {
       {loading ? <Spinner label="Loading CPN network" /> : (
         <div className="grid gap-4 lg:grid-cols-2">
           <Card><CardContent className="space-y-2 p-5">
-            <h2 className="font-semibold">CPN Feed ({feed.length})</h2>
+            <h2 className="font-semibold">CPN Feed ({countOf(problems, feed.length, 'the feed')})</h2>
             {feed.map((p) => (
               <div key={p.id} className="rounded border p-3 text-sm">
                 {p.title ? <div className="font-semibold">{p.title}</div> : null}
@@ -92,7 +108,7 @@ export default function CpnNetworkPage() {
             ))}
           </CardContent></Card>
           <Card><CardContent className="space-y-2 p-5">
-            <h2 className="font-semibold">Network Directory ({directory.length})</h2>
+            <h2 className="font-semibold">Network Directory ({countOf(problems, directory.length, 'the directory')})</h2>
             {directory.map((d) => (
               <div key={d.id} className="flex items-center justify-between rounded border p-3 text-sm">
                 <span><strong>{d.name}</strong> {d.headline ? `· ${d.headline}` : ''}</span>

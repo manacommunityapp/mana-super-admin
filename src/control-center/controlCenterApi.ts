@@ -47,10 +47,13 @@ function gatewayRootUrl(): string {
 
 async function fetchGatewayJson<T>(path: string): Promise<T> {
   const url = `${gatewayRootUrl()}${path}`;
-  const response = await fetch(url, {
-    credentials: 'include',
-    headers: { Accept: 'application/json' },
-  });
+  const request = () => fetch(url, { credentials: 'include', headers: { Accept: 'application/json' } });
+  let response = await request();
+  if (response.status === 401) {
+    // These addresses are outside /api. Any request through the shared client renews an expired sign-in.
+    await api.get('/users/me');
+    response = await request();
+  }
   if (!response.ok) {
     throw new Error(`Gateway returned HTTP ${response.status}`);
   }
