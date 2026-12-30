@@ -253,7 +253,7 @@ export default function PlatformControlCenterPage({
             <Badge variant={isProdEnv ? 'danger' : 'warning'}>{envLabel}</Badge>
             <select
               aria-label="Auto-refresh interval"
-              className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700"
+              className="mana-select h-9 px-2.5 text-xs font-medium"
               value={refreshInterval}
               onChange={(e) => setRefreshInterval(Number(e.target.value))}
             >
@@ -284,7 +284,7 @@ export default function PlatformControlCenterPage({
         )}
       />
 
-      <nav aria-label="Platform Control Center sections" className="hidden sm:flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5">
+      <nav aria-label="Platform Control Center sections" className="hidden sm:flex flex-wrap gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--card)] p-1.5">
         {TABS.map((tab) => (
           <button
             key={tab.id}
@@ -292,8 +292,8 @@ export default function PlatformControlCenterPage({
             onClick={() => onNavigate(tab.href)}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               activeTab === tab.id
-                ? 'bg-emerald-700 text-white shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                ? 'bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm'
+                : 'text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]'
             }`}
           >
             {tab.label}
@@ -305,7 +305,7 @@ export default function PlatformControlCenterPage({
       <div className="space-y-2 sm:hidden">
         <select
           aria-label="Control Center section"
-          className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium"
+          className="mana-select w-full font-medium"
           value={TABS.find((t) => t.id === activeTab)?.href ?? '/architecture'}
           onChange={(e) => onNavigate(e.target.value)}
         >
@@ -964,7 +964,7 @@ function TenantHealthView({
               <Input placeholder="Search community..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-56" />
               <select
                 aria-label="Filter tenant status"
-                className="h-10 rounded-lg border border-slate-300 bg-white px-2.5 text-sm"
+                className="mana-select"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
               >
@@ -1398,7 +1398,7 @@ function ApiCatalogView({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <Input placeholder="Search controller, path, or handler..." value={query} onChange={(e) => setQuery(e.target.value)} className="max-w-sm" />
-        <select aria-label="Filter HTTP method" className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm" value={method} onChange={(e) => setMethod(e.target.value)}>
+        <select aria-label="Filter HTTP method" className="mana-select font-mono" value={method} onChange={(e) => setMethod(e.target.value)}>
           {['ALL', 'GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map((m) => <option key={m} value={m}>{m}</option>)}
         </select>
         <Button size="sm" variant="outline" onClick={onReload}>Refresh Catalog</Button>
@@ -1513,16 +1513,16 @@ function LogsAndTracesView({
           <CardTitle className="flex flex-wrap items-center justify-between gap-2">
             <span>Centralized Log Explorer</span>
             <div className="flex flex-wrap gap-2">
-              <select aria-label="Log stream" className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs" value={logType} onChange={(e) => onChangeLogType(e.target.value)}>
+              <select aria-label="Log stream" className="mana-select h-9 px-2.5 text-xs" value={logType} onChange={(e) => onChangeLogType(e.target.value)}>
                 {logTypes.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
-              <select aria-label="Severity filter" className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs" value={logLevel} onChange={(e) => onChangeLogLevel(e.target.value)}>
+              <select aria-label="Severity filter" className="mana-select h-9 px-2.5 text-xs" value={logLevel} onChange={(e) => onChangeLogLevel(e.target.value)}>
                 <option value="">All levels</option>
                 <option value="ERROR">ERROR</option>
                 <option value="WARN">WARN</option>
                 <option value="INFO">INFO</option>
               </select>
-              <select aria-label="Line count" className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs" value={logLines} onChange={(e) => onChangeLogLines(Number(e.target.value))}>
+              <select aria-label="Line count" className="mana-select h-9 px-2.5 text-xs" value={logLines} onChange={(e) => onChangeLogLines(Number(e.target.value))}>
                 <option value={100}>100 lines</option>
                 <option value={200}>200 lines</option>
                 <option value={500}>500 lines</option>
@@ -1534,7 +1534,7 @@ function LogsAndTracesView({
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          <pre className="max-h-96 overflow-auto rounded-lg bg-slate-950 p-3 font-mono text-[11px] leading-relaxed text-slate-100">
+          <pre className="max-h-96 overflow-auto rounded-lg border border-[#2A358C] bg-[#1E2772] p-3.5 font-mono text-[11px] leading-relaxed text-[#E0E7FF]">
             {logs ? (logs.lines.length ? logs.lines.join('\n') : 'No matching lines found.') : (logsEnv?.error || 'Logs unavailable.')}
           </pre>
           {logsEnv ? <SourceTag source={logsEnv.source} fetchedAt={logsEnv.fetchedAt} error={logsEnv.error} /> : null}

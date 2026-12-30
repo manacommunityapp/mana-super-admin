@@ -150,46 +150,55 @@ export default function PaymentSettingsAnalyticsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
-        title="Payment Settings & Community Analytics"
-        description="Configure platform gateways, community checkout & manual payment settings, and community-scoped payment analytics."
+        title="Payment Settings & Analytics"
+        description="Editable platform gateway and community cashier configuration, separated from read-only community-scoped payment analytics."
+        actions={
+          <div role="tablist" className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--card)] p-1">
+            <Button role="tab" aria-selected={tab === 'platform'} size="sm" variant={tab === 'platform' ? 'primary' : 'ghost'} onClick={() => setTab('platform')}>1. Platform Gateway</Button>
+            <Button role="tab" aria-selected={tab === 'community'} size="sm" variant={tab === 'community' ? 'primary' : 'ghost'} onClick={() => setTab('community')}>2. Community Checkout</Button>
+            <Button role="tab" aria-selected={tab === 'analytics'} size="sm" variant={tab === 'analytics' ? 'primary' : 'ghost'} onClick={() => setTab('analytics')}>3. Analytics (Read-only)</Button>
+          </div>
+        }
       />
       {notice ? <NotificationBanner variant={notice.variant} onDismiss={() => setNotice(null)}>{notice.text}</NotificationBanner> : null}
-
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant={tab === 'platform' ? 'primary' : 'outline'} onClick={() => setTab('platform')}>Platform Gateway Config</Button>
-        <Button size="sm" variant={tab === 'community' ? 'primary' : 'outline'} onClick={() => setTab('community')}>Community Checkout Settings</Button>
-        <Button size="sm" variant={tab === 'analytics' ? 'primary' : 'outline'} onClick={() => setTab('analytics')}>Community Payment Analytics</Button>
-      </div>
 
       {loading ? <div className="grid min-h-40 place-items-center"><Spinner label="Loading payment configuration" /></div> : null}
 
       {!loading && tab === 'platform' ? (
         <Card>
-          <CardHeader><CardTitle>Platform Payment Gateways</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle className="flex items-center justify-between gap-2">
+              <span>Platform Payment Gateways</span>
+              <Badge variant="primary">Editable Config</Badge>
+            </CardTitle>
+          </CardHeader>
           <CardContent>
             <form className="grid gap-4 md:grid-cols-2" onSubmit={(e) => void savePlatformConfig(e)}>
-              <div className="space-y-2 text-sm">
-                <label className="flex items-center gap-2"><input type="checkbox" checked={cashfreeEnabled} onChange={(e) => setCashfreeEnabled(e.target.checked)} /> Cashfree Enabled</label>
-                <label className="flex items-center gap-2"><input type="checkbox" checked={razorpayEnabled} onChange={(e) => setRazorpayEnabled(e.target.checked)} /> Razorpay Enabled</label>
-                <label className="flex items-center gap-2"><input type="checkbox" checked={manaPayEnabled} onChange={(e) => setManaPayEnabled(e.target.checked)} /> Mana Pay Wallet Enabled</label>
-                <label className="flex items-center gap-2"><input type="checkbox" checked={bbpsEnabled} onChange={(e) => setBbpsEnabled(e.target.checked)} /> BBPS Enabled</label>
+              <div className="mana-card-subtle space-y-2.5 p-4 text-sm text-[var(--foreground)]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Enabled Gateways</p>
+                <label className="flex items-center gap-2.5"><input type="checkbox" checked={cashfreeEnabled} onChange={(e) => setCashfreeEnabled(e.target.checked)} /> <span className="font-mono text-xs">CASHFREE</span> Enabled</label>
+                <label className="flex items-center gap-2.5"><input type="checkbox" checked={razorpayEnabled} onChange={(e) => setRazorpayEnabled(e.target.checked)} /> <span className="font-mono text-xs">RAZORPAY</span> Enabled</label>
+                <label className="flex items-center gap-2.5"><input type="checkbox" checked={manaPayEnabled} onChange={(e) => setManaPayEnabled(e.target.checked)} /> <span className="font-mono text-xs">MANA_PAY</span> Wallet Enabled</label>
+                <label className="flex items-center gap-2.5"><input type="checkbox" checked={bbpsEnabled} onChange={(e) => setBbpsEnabled(e.target.checked)} /> <span className="font-mono text-xs">BBPS</span> Enabled</label>
               </div>
               <div className="space-y-3">
-                <label className="block space-y-1 text-xs font-medium text-slate-600">Default Gateway
-                  <select className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" value={platformDefaultGw} onChange={(e) => setPlatformDefaultGw(e.target.value)}>
+                <label className="block space-y-1 text-xs font-semibold text-[var(--foreground)]">Default Gateway
+                  <select className="mana-select mt-1 w-full font-mono" value={platformDefaultGw} onChange={(e) => setPlatformDefaultGw(e.target.value)}>
                     {GATEWAYS.map((g) => <option key={g} value={g}>{g}</option>)}
                   </select>
                 </label>
-                <label className="block space-y-1 text-xs font-medium text-slate-600">Convenience Fee (%)
-                  <Input type="number" step="0.01" value={convenienceFeePercent} onChange={(e) => setConvenienceFeePercent(e.target.value)} />
+                <label className="block space-y-1 text-xs font-semibold text-[var(--foreground)]">Convenience Fee (%)
+                  <Input type="number" step="0.01" className="font-mono tabular-nums" value={convenienceFeePercent} onChange={(e) => setConvenienceFeePercent(e.target.value)} />
                 </label>
-                <label className="block space-y-1 text-xs font-medium text-slate-600">Max Transaction Amount (INR)
-                  <Input type="number" value={maxTxnAmount} onChange={(e) => setMaxTxnAmount(e.target.value)} />
+                <label className="block space-y-1 text-xs font-semibold text-[var(--foreground)]">Max Transaction Amount (INR)
+                  <Input type="number" className="font-mono tabular-nums" value={maxTxnAmount} onChange={(e) => setMaxTxnAmount(e.target.value)} />
                 </label>
               </div>
-              <div className="md:col-span-2"><Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save Platform Payment Config'}</Button></div>
+              <div className="flex justify-end border-t border-[var(--border)] pt-3 md:col-span-2">
+                <Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save Platform Payment Config'}</Button>
+              </div>
             </form>
           </CardContent>
         </Card>
@@ -197,33 +206,46 @@ export default function PaymentSettingsAnalyticsPage() {
 
       {!loading && tab === 'community' ? (
         <Card>
-          <CardHeader><CardTitle>Community Payment & Cashier Settings</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle className="flex items-center justify-between gap-2">
+              <span>Community Checkout &amp; Cashier Settings</span>
+              <Badge variant="primary">Editable Config</Badge>
+            </CardTitle>
+          </CardHeader>
           <CardContent>
             <form className="space-y-4" onSubmit={(e) => void saveCommunitySettings(e)}>
-              <div className="flex flex-wrap gap-2">
-                {GATEWAYS.map((g) => (
-                  <Button key={g} type="button" size="sm" variant={allowedGateways.includes(g) ? 'primary' : 'outline'} onClick={() => toggleGateway(g)}>{g}</Button>
-                ))}
+              <div className="space-y-1.5">
+                <span className="block text-xs font-semibold text-[var(--foreground)]">Allowed Gateways</span>
+                <div className="flex flex-wrap gap-2">
+                  {GATEWAYS.map((g) => (
+                    <Button key={g} type="button" size="sm" variant={allowedGateways.includes(g) ? 'primary' : 'outline'} onClick={() => toggleGateway(g)}>{g}</Button>
+                  ))}
+                </div>
               </div>
               <div className="grid gap-3 md:grid-cols-2">
-                <label className="space-y-1 text-xs font-medium text-slate-600">Default Gateway
-                  <select className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" value={communityDefaultGw} onChange={(e) => setCommunityDefaultGw(e.target.value)}>
+                <label className="space-y-1 text-xs font-semibold text-[var(--foreground)]">Default Gateway
+                  <select className="mana-select mt-1 w-full font-mono" value={communityDefaultGw} onChange={(e) => setCommunityDefaultGw(e.target.value)}>
                     {GATEWAYS.map((g) => <option key={g} value={g}>{g}</option>)}
                   </select>
                 </label>
-                <label className="space-y-1 text-xs font-medium text-slate-600">Fallback Gateway
-                  <select className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" value={fallbackGw} onChange={(e) => setFallbackGw(e.target.value)}>
+                <label className="space-y-1 text-xs font-semibold text-[var(--foreground)]">Fallback Gateway
+                  <select className="mana-select mt-1 w-full font-mono" value={fallbackGw} onChange={(e) => setFallbackGw(e.target.value)}>
                     <option value="">None</option>
                     {GATEWAYS.map((g) => <option key={g} value={g}>{g}</option>)}
                   </select>
                 </label>
               </div>
-              <div className="flex flex-wrap gap-4 text-sm">
+              <div className="mana-card-subtle flex flex-wrap gap-5 p-3.5 text-sm text-[var(--foreground)]">
                 <label className="flex items-center gap-2"><input type="checkbox" checked={manualPaymentEnabled} onChange={(e) => setManualPaymentEnabled(e.target.checked)} /> Allow Manual / Offline Payments</label>
                 <label className="flex items-center gap-2"><input type="checkbox" checked={cashierCanRecord} onChange={(e) => setCashierCanRecord(e.target.checked)} /> Cashier Can Record Payments</label>
               </div>
-              <Input placeholder="Checkout payment instructions for residents…" value={paymentInstructions} onChange={(e) => setPaymentInstructions(e.target.value)} />
-              <Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save Community Payment Settings'}</Button>
+              <label className="block space-y-1 text-xs font-semibold text-[var(--foreground)]">
+                Resident checkout instructions
+                <Input placeholder="Checkout payment instructions for residents…" value={paymentInstructions} onChange={(e) => setPaymentInstructions(e.target.value)} />
+              </label>
+              <div className="flex justify-end border-t border-[var(--border)] pt-3">
+                <Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save Community Payment Settings'}</Button>
+              </div>
             </form>
           </CardContent>
         </Card>
@@ -232,15 +254,18 @@ export default function PaymentSettingsAnalyticsPage() {
       {!loading && tab === 'analytics' ? (
         <div className="space-y-4">
           <Card>
-            <CardContent className="flex flex-wrap items-end gap-3 p-4">
-              <label className="space-y-1 text-xs font-medium text-slate-600">Community
-                <select className="block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" value={selectedCommunityId} onChange={(e) => setSelectedCommunityId(e.target.value)}>
-                  {communities.map((c) => <option key={c.id} value={String(c.id)}>{c.name} (#{c.id})</option>)}
-                </select>
-              </label>
-              <label className="space-y-1 text-xs font-medium text-slate-600">From<Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-              <label className="space-y-1 text-xs font-medium text-slate-600">To<Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
-              <Button size="sm" disabled={busy || !selectedCommunityId} onClick={() => void loadAnalytics()}>Load Analytics</Button>
+            <CardContent className="flex flex-wrap items-end justify-between gap-3 p-4">
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="space-y-1 text-xs font-semibold text-[var(--foreground)]">Community
+                  <select className="mana-select mt-1 block" value={selectedCommunityId} onChange={(e) => setSelectedCommunityId(e.target.value)}>
+                    {communities.map((c) => <option key={c.id} value={String(c.id)}>{c.name} (#{c.id})</option>)}
+                  </select>
+                </label>
+                <label className="space-y-1 text-xs font-semibold text-[var(--foreground)]">From<Input type="date" className="mt-1" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+                <label className="space-y-1 text-xs font-semibold text-[var(--foreground)]">To<Input type="date" className="mt-1" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+                <Button size="sm" disabled={busy || !selectedCommunityId} onClick={() => void loadAnalytics()}>Load Analytics</Button>
+              </div>
+              <Badge variant="info">Read-only</Badge>
             </CardContent>
           </Card>
 
@@ -256,10 +281,10 @@ export default function PaymentSettingsAnalyticsPage() {
               </div>
               <Card>
                 <CardHeader><CardTitle>Payment Metrics Breakdown</CardTitle></CardHeader>
-                <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <CardContent className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                   {Object.entries(analytics).filter(([, v]) => typeof v !== 'object' || v === null).map(([k, v]) => (
-                    <div key={k} className="flex items-center justify-between rounded border px-3 py-2 text-sm">
-                      <span className="text-slate-600">{k}</span>
+                    <div key={k} className="mana-card-subtle flex items-center justify-between px-3 py-2.5 text-sm">
+                      <span className="font-mono text-xs text-[var(--muted-foreground)]">{k}</span>
                       <Badge>{v == null ? '—' : String(v)}</Badge>
                     </div>
                   ))}

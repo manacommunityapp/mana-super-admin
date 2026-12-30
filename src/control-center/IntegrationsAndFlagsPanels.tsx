@@ -126,7 +126,7 @@ export function IntegrationsCenterView() {
             <span>Gateway Webhook Inbox ({rows.length})</span>
             <select
               aria-label="Webhook status filter"
-              className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs"
+              className="mana-select h-9 px-2.5 text-xs"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
@@ -302,7 +302,7 @@ export function FeatureFlagsView() {
               </label>
               <label className="block space-y-1 font-medium">
                 Ring Stage
-                <select className="block h-10 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm" value={ringStage} onChange={(e) => setRingStage(e.target.value)}>
+                <select className="mana-select mt-1 block w-full" value={ringStage} onChange={(e) => setRingStage(e.target.value)}>
                   <option value="INTERNAL_PILOT">INTERNAL_PILOT</option>
                   <option value="CANARY_5">CANARY_5</option>
                   <option value="CANARY_25">CANARY_25</option>

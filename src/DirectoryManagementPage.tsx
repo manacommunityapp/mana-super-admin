@@ -102,9 +102,9 @@ export default function DirectoryManagementPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
-        title="Leaders, Contacts & Committee Directory"
+        title="Directory & Committees"
         description="Manage society office-bearers, directory contacts, and committee groups."
         actions={<Button variant="outline" size="sm" disabled={loading || busy} onClick={() => void loadAll()}>Refresh</Button>}
       />
@@ -116,9 +116,9 @@ export default function DirectoryManagementPage() {
         <StatCard label="Committee Groups" value={loading ? '…' : String(committees.length)} />
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant={tab === 'leaders' ? 'primary' : 'outline'} onClick={() => setTab('leaders')}>Leaders & Contacts</Button>
-        <Button size="sm" variant={tab === 'committees' ? 'primary' : 'outline'} onClick={() => setTab('committees')}>Committee Groups</Button>
+      <div className="inline-flex flex-wrap gap-1 rounded-xl border border-[var(--border)] bg-[var(--card)] p-1">
+        <Button size="sm" variant={tab === 'leaders' ? 'primary' : 'ghost'} onClick={() => setTab('leaders')}>Leaders &amp; Contacts</Button>
+        <Button size="sm" variant={tab === 'committees' ? 'primary' : 'ghost'} onClick={() => setTab('committees')}>Committee Groups</Button>
       </div>
 
       {loading ? <div className="grid min-h-40 place-items-center"><Spinner label="Loading directory records" /></div> : null}
@@ -149,8 +149,8 @@ export default function DirectoryManagementPage() {
                 <Card key={id}>
                   <CardContent className="flex items-start justify-between gap-3 p-4 text-sm">
                     <div className="space-y-1">
-                      <p className="font-semibold">{textOf(leader, 'fullName', 'userName', 'name')} — {textOf(leader, 'designation')}</p>
-                      <p className="text-xs text-slate-500">Committee: {textOf(leader, 'committee')} · {textOf(leader, 'contactPhone', 'phone')} · {textOf(leader, 'contactEmail', 'email')}</p>
+                      <p className="font-semibold text-[var(--foreground)]">{textOf(leader, 'fullName', 'userName', 'name')} — {textOf(leader, 'designation')}</p>
+                      <p className="font-mono text-xs text-[var(--muted-foreground)]">Committee: {textOf(leader, 'committee')} · {textOf(leader, 'contactPhone', 'phone')} · {textOf(leader, 'contactEmail', 'email')}</p>
                       <Badge variant={active ? 'success' : 'warning'}>{active ? 'Active' : 'Inactive'}</Badge>
                     </div>
                     <div className="flex gap-2">
@@ -188,8 +188,8 @@ export default function DirectoryManagementPage() {
                 <Card key={id}>
                   <CardContent className="flex items-start justify-between gap-3 p-4 text-sm">
                     <div>
-                      <p className="font-semibold">{textOf(g, 'name')}</p>
-                      <p className="text-xs text-slate-500">{textOf(g, 'description')}</p>
+                      <p className="font-semibold text-[var(--foreground)]">{textOf(g, 'name')}</p>
+                      <p className="text-xs text-[var(--muted-foreground)]">{textOf(g, 'description')}</p>
                     </div>
                     <Badge variant={active ? 'success' : 'warning'}>{active ? 'Active' : 'Inactive'}</Badge>
                   </CardContent>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPlatformAdminApi, type PlatformCommunitySummary } from '@manacommunityapp/api-sdk';
-import { Button, Card, CardContent, Input, PageHeader, Spinner, StatCard } from '@manacommunityapp/ui-kit';
+import { Badge, Button, Card, CardContent, Input, NotificationBanner, PageHeader, Spinner, StatCard } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
 
 const platformApi = createPlatformAdminApi(api);
@@ -59,12 +59,12 @@ export default function PlatformSettingsPage() {
   const selectedCommunity = communities.find((community) => String(community.id) === communityId);
   const configurationReady = storedModules !== null && storedCommunityId === communityId;
   const manageableCatalog = (catalog?.modules ?? []).filter((module) => module.key !== 'ADMIN_HUB');
+  const protectedAdminHub = (catalog?.modules ?? []).find((module) => module.key === 'ADMIN_HUB');
   const query = filter.trim().toLowerCase();
   const matchesQuery = (module: ModuleDefinition) => [module.label, module.key, module.category, ...module.aliases].some((value) => value.toLowerCase().includes(query));
-  const changedModules = manageableCatalog.filter((module) => {
-    const configured = (storedModules ?? []).filter((row) => row.moduleKey === module.key || module.aliases.includes(row.moduleKey)).some((row) => row.isEnabled === true);
-    return draftEnabled[module.key] !== configured;
-  });
+  const isPersistedEnabled = (module: ModuleDefinition) =>
+    (storedModules ?? []).filter((row) => row.moduleKey === module.key || module.aliases.includes(row.moduleKey)).some((row) => row.isEnabled === true);
+  const changedModules = manageableCatalog.filter((module) => draftEnabled[module.key] !== isPersistedEnabled(module));
   const visibleModules = manageableCatalog.filter((module) => matchesQuery(module) && (settingFilter === 'all' || (settingFilter === 'enabled' && draftEnabled[module.key]) || (settingFilter === 'disabled' && !draftEnabled[module.key])));
 
   useEffect(() => {
@@ -77,6 +77,14 @@ export default function PlatformSettingsPage() {
   // Catalog and stored settings together define the initial community draft.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [configurationReady, storedModules]);
+
+  function discardDraft() {
+    const next: Record<string, boolean> = {};
+    for (const definition of manageableCatalog) {
+      next[definition.key] = isPersistedEnabled(definition);
+    }
+    setDraftEnabled(next);
+  }
 
   function toggleModule(module: ModuleDefinition) {
     setDraftEnabled((current) => ({ ...current, [module.key]: !current[module.key] }));
@@ -112,67 +120,234 @@ export default function PlatformSettingsPage() {
     setSaving(false);
   }
 
-  return <div className="space-y-5 pb-6">
-    <section className="rounded-2xl border border-indigo-100 bg-gradient-to-r from-white via-indigo-50/70 to-sky-50 px-5 py-4 shadow-sm sm:px-7">
-      <PageHeader title="Modules & Services" description="Review the platform module catalog and configure feature access for each community." actions={<Button variant="outline" disabled={loading || loadingCommunity || saving} onClick={() => setRefreshVersion((value) => value + 1)}>↻ Refresh</Button>} />
-    </section>
-    {mutationError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{mutationError}</p>}
-    {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
-    {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
-    {loading ? <Spinner label="Loading module catalog" /> : catalog && !error && <>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <StatCard label="Catalog version" value={catalog.version} />
-        <StatCard label="Configurable modules" value={manageableCatalog.length} />
-        <StatCard label="Communities" value={communities.length} />
-      </div>
-      <Card><CardContent className="space-y-4 p-5">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-sm font-semibold text-indigo-950">Search modules<Input placeholder="Module name, key or category" value={filter} onChange={(event) => setFilter(event.target.value)} /></label>
-          <label className="space-y-1 text-sm font-semibold text-indigo-950">Select community
-            <select className="block h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/25" value={communityId} disabled={saving} onChange={(event) => { setCommunityId(event.target.value); setStoredModules(null); setStoredCommunityId(''); setSettingFilter('all'); setNotice(''); setMutationError(''); }}>
-              <option value="">Select community</option>
-              {communities.map((community) => <option key={community.id} value={community.id}>{community.name} (#{community.id})</option>)}
-            </select>
-          </label>
+  return (
+    <div className="space-y-5 pb-6">
+      <PageHeader
+        title="Module Settings"
+        description="Configure module entitlements per community. Draft changes are staged locally until saved."
+        eyebrow={catalog ? `Catalog v${catalog.version} · ${manageableCatalog.length} configurable modules` : 'Platform module catalog'}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {configurationReady ? (
+              <>
+                <Button variant="outline" size="sm" disabled={saving || manageableCatalog.length === 0} onClick={toggleAll}>
+                  {manageableCatalog.some((module) => !draftEnabled[module.key]) ? 'Enable All' : 'Disable All'}
+                </Button>
+                <Button size="sm" disabled={saving || changedModules.length === 0} onClick={() => void saveChanges()}>
+                  {saving ? 'Saving changes…' : `Save Changes${changedModules.length ? ` (${changedModules.length})` : ''}`}
+                </Button>
+              </>
+            ) : null}
+            <Button variant="outline" size="sm" disabled={loading || loadingCommunity || saving} onClick={() => setRefreshVersion((value) => value + 1)}>
+              ↻ Refresh
+            </Button>
+          </div>
+        }
+      />
+
+      {mutationError ? <NotificationBanner variant="error" onDismiss={() => setMutationError('')}>{mutationError}</NotificationBanner> : null}
+      {notice ? <NotificationBanner variant="success" onDismiss={() => setNotice('')}>{notice}</NotificationBanner> : null}
+      {error ? <NotificationBanner variant="error">{error}</NotificationBanner> : null}
+
+      {configurationReady && changedModules.length > 0 ? (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+          <div>
+            <p className="font-semibold text-[var(--foreground)]">
+              Unsaved draft: {changedModules.length} module change{changedModules.length === 1 ? '' : 's'} pending
+            </p>
+            <p className="text-xs text-[var(--muted-foreground)]">
+              Persisted server state for {selectedCommunity?.name} remains unchanged until you save.
+            </p>
+          </div>
+          <Button size="sm" variant="outline" disabled={saving} onClick={discardDraft}>
+            Discard draft
+          </Button>
         </div>
-        {communityError && <p role="alert" className="text-sm text-rose-700">{communityError}</p>}
-        {!communityId && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">Select a community to review or change its module access.</p>}
-        {loadingCommunity ? <Spinner label="Loading stored community configuration" /> : configurationReady && <>
-          <div className="flex flex-wrap items-end justify-between gap-3 border-t border-slate-100 pt-4">
-            <div><h2 className="font-bold text-indigo-950">Feature modules{selectedCommunity ? ` for ${selectedCommunity.name}` : ''}</h2><p className="mt-1 text-xs text-slate-500">{manageableCatalog.filter((module) => draftEnabled[module.key]).length} of {manageableCatalog.length} modules enabled</p></div>
-            <div className="flex flex-wrap items-end gap-2">
-              <label className="space-y-1 text-xs font-semibold text-slate-600">Show<select className="block h-9 rounded-xl border border-slate-200 bg-white px-3 text-sm" value={settingFilter} onChange={(event) => setSettingFilter(event.target.value)}><option value="all">All modules</option><option value="enabled">Enabled</option><option value="disabled">Disabled</option></select></label>
-              <Button variant="outline" size="sm" disabled={saving || manageableCatalog.length === 0} onClick={toggleAll}>{manageableCatalog.some((module) => !draftEnabled[module.key]) ? 'Enable All' : 'Disable All'}</Button>
-            </div>
+      ) : null}
+
+      {loading ? <div className="grid min-h-40 place-items-center"><Spinner label="Loading module catalog" /></div> : catalog && !error ? (
+        <>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <StatCard label="Catalog version" value={catalog.version} />
+            <StatCard label="Configurable modules" value={manageableCatalog.length} />
+            <StatCard label="Communities" value={communities.length} />
           </div>
-          {visibleModules.length === 0 && <p className="text-sm text-slate-500">No modules match these filters.</p>}
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {visibleModules.map((module, index) => {
-              const enabled = Boolean(draftEnabled[module.key]);
-              const accents = ['indigo', 'emerald', 'sky', 'violet', 'amber', 'rose'];
-              const accent = accents[index % accents.length];
-              const iconClass = accent === 'indigo' ? 'bg-indigo-100 text-indigo-700' : accent === 'emerald' ? 'bg-emerald-100 text-emerald-700' : accent === 'sky' ? 'bg-sky-100 text-sky-700' : accent === 'violet' ? 'bg-violet-100 text-violet-700' : accent === 'amber' ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700';
-              return <button key={module.key} type="button" aria-pressed={enabled} onClick={() => toggleModule(module)} disabled={saving} className={`flex min-h-20 items-center gap-3 rounded-xl border p-3 text-left transition ${enabled ? 'border-indigo-200 bg-indigo-50/60 shadow-sm' : 'border-slate-200 bg-white hover:border-indigo-200 hover:bg-slate-50'}`}>
-                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg text-base font-extrabold ${iconClass}`}>{module.label.slice(0, 1).toUpperCase()}</span>
-                <span className="min-w-0 flex-1"><span className={`block truncate text-xs font-bold ${enabled ? 'text-indigo-950' : 'text-slate-600'}`}>{module.label}</span><span className="mt-1 block text-[10px] font-bold uppercase tracking-wider text-slate-400">{module.category} · {enabled ? 'Enabled' : 'Disabled'}</span></span>
-                <span className={`flex h-5 w-9 shrink-0 items-center rounded-full px-0.5 transition ${enabled ? 'justify-end bg-indigo-600' : 'justify-start bg-slate-200'}`}><span className="h-4 w-4 rounded-full bg-white shadow" /></span>
-              </button>;
-            })}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-            <p className="text-xs text-slate-500">Effective access can also depend on inherited modules and permissions.</p>
-            <Button disabled={saving || changedModules.length === 0} onClick={() => void saveChanges()}>{saving ? 'Saving changes…' : `Save Changes${changedModules.length ? ` (${changedModules.length})` : ''}`}</Button>
-          </div>
-        </>}
-      </CardContent></Card>
-      <Card><CardContent className="space-y-3 p-5">
-        <div><h2 className="font-bold text-indigo-950">Canonical module catalog ({manageableCatalog.filter(matchesQuery).length})</h2><p className="mt-1 text-xs text-slate-500">Catalog version {catalog.version}. The admin hub stays protected from community-level changes.</p></div>
-        {manageableCatalog.filter(matchesQuery).map((module) => <article key={module.key} className="rounded-xl border border-slate-100 bg-white p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-bold text-slate-800">{module.label}</p><span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-indigo-700">{module.category}</span></div>
-          <p className="mt-1 font-mono text-[11px] text-slate-500">{module.key}{module.parentModuleKey ? ` · Parent: ${module.parentModuleKey}` : ''}</p>
-          {module.aliases.length > 0 && <p className="mt-1 text-xs text-slate-500">Aliases: {module.aliases.join(', ')}</p>}
-        </article>)}
-      </CardContent></Card>
-    </>}
-  </div>;
+
+          <Card>
+            <CardContent className="space-y-4 p-5">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1 text-sm font-semibold text-[var(--foreground)]">
+                  Select community
+                  <select
+                    className="mana-select mt-1 block w-full"
+                    value={communityId}
+                    disabled={saving}
+                    onChange={(event) => {
+                      setCommunityId(event.target.value);
+                      setStoredModules(null);
+                      setStoredCommunityId('');
+                      setSettingFilter('all');
+                      setNotice('');
+                      setMutationError('');
+                    }}
+                  >
+                    <option value="">Select community</option>
+                    {communities.map((community) => <option key={community.id} value={community.id}>{community.name} (#{community.id})</option>)}
+                  </select>
+                </label>
+                <label className="space-y-1 text-sm font-semibold text-[var(--foreground)]">
+                  Search modules
+                  <Input className="mt-1" placeholder="Module name, key or category" value={filter} onChange={(event) => setFilter(event.target.value)} />
+                </label>
+              </div>
+
+              {communityError ? <NotificationBanner variant="error">{communityError}</NotificationBanner> : null}
+              {!communityId ? (
+                <p className="rounded-xl border border-[var(--border)] bg-[var(--mana-bg-subtle)] p-4 text-sm text-[var(--muted-foreground)]">
+                  Select a community to review or change its module entitlements.
+                </p>
+              ) : null}
+
+              {loadingCommunity ? <div className="grid min-h-32 place-items-center"><Spinner label="Loading stored community configuration" /></div> : configurationReady ? (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
+                    <div>
+                      <h2 className="text-sm font-bold text-[var(--foreground)]">Feature modules{selectedCommunity ? ` — ${selectedCommunity.name}` : ''}</h2>
+                      <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
+                        {manageableCatalog.filter((module) => draftEnabled[module.key]).length} of {manageableCatalog.length} configurable modules enabled
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(['all', 'enabled', 'disabled'] as const).map((opt) => (
+                        <Button
+                          key={opt}
+                          size="sm"
+                          variant={settingFilter === opt ? 'primary' : 'outline'}
+                          onClick={() => setSettingFilter(opt)}
+                        >
+                          {opt === 'all'
+                            ? `All (${manageableCatalog.length})`
+                            : opt === 'enabled'
+                              ? `Enabled (${manageableCatalog.filter((m) => draftEnabled[m.key]).length})`
+                              : `Disabled (${manageableCatalog.filter((m) => !draftEnabled[m.key]).length})`}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {visibleModules.length === 0 && !protectedAdminHub ? (
+                    <p className="text-sm text-[var(--muted-foreground)]">No modules match these filters.</p>
+                  ) : null}
+
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {protectedAdminHub && settingFilter !== 'disabled' && matchesQuery(protectedAdminHub) ? (
+                      <article className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--mana-bg-subtle)] p-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-semibold text-[var(--foreground)]">{protectedAdminHub.label}</span>
+                              <Badge variant="primary">Protected</Badge>
+                            </div>
+                            <span className="block font-mono text-xs text-[var(--muted-foreground)]">{protectedAdminHub.key} · {protectedAdminHub.category}</span>
+                          </div>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked="true"
+                            aria-disabled="true"
+                            disabled
+                            aria-label={`${protectedAdminHub.label} is locked enabled`}
+                            className="flex h-6 w-11 shrink-0 cursor-not-allowed items-center justify-end rounded-full bg-[var(--primary)]/50 p-0.5"
+                          >
+                            <span className="h-5 w-5 rounded-full bg-white shadow-xs" />
+                          </button>
+                        </div>
+                        <p className="text-xs text-[var(--muted-foreground)]">Required for community administration. Protected from community-level disable.</p>
+                      </article>
+                    ) : null}
+
+                    {visibleModules.map((module) => {
+                      const enabled = Boolean(draftEnabled[module.key]);
+                      const isDirty = enabled !== isPersistedEnabled(module);
+                      return (
+                        <button
+                          key={module.key}
+                          type="button"
+                          role="switch"
+                          aria-checked={enabled}
+                          onClick={() => toggleModule(module)}
+                          disabled={saving}
+                          className={`flex flex-col justify-between gap-3 rounded-xl border p-4 text-left transition-colors ${
+                            isDirty
+                              ? 'border-2 border-[var(--primary)] bg-[var(--mana-accent-soft)]/50 shadow-xs'
+                              : 'border-[var(--border)] bg-[var(--card)] hover:border-[var(--mana-border-hover)] hover:bg-[var(--mana-bg-subtle)]'
+                          }`}
+                        >
+                          <div className="flex w-full items-start justify-between gap-3">
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="truncate text-sm font-semibold text-[var(--foreground)]">{module.label}</span>
+                                {isDirty ? (
+                                  <Badge variant="warning">{enabled ? 'Draft: Enable' : 'Draft: Disable'}</Badge>
+                                ) : (
+                                  <Badge variant={enabled ? 'success' : 'default'}>{enabled ? 'Enabled' : 'Disabled'}</Badge>
+                                )}
+                              </div>
+                              <span className="block truncate font-mono text-xs text-[var(--muted-foreground)]">
+                                {module.key} · {module.category}
+                              </span>
+                            </div>
+                            <span
+                              aria-hidden="true"
+                              className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+                                enabled ? 'justify-end bg-[#4F46E5]' : 'justify-start bg-slate-300 dark:bg-slate-600'
+                              }`}
+                            >
+                              <span className="h-5 w-5 rounded-full bg-white shadow-xs" />
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-3">
+                    <p className="text-xs text-[var(--muted-foreground)]">Effective access can also depend on inherited modules and permissions.</p>
+                    <Button disabled={saving || changedModules.length === 0} onClick={() => void saveChanges()}>
+                      {saving ? 'Saving changes…' : `Save Changes${changedModules.length ? ` (${changedModules.length})` : ''}`}
+                    </Button>
+                  </div>
+                </>
+              ) : null}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="space-y-3 p-5">
+              <div>
+                <h2 className="text-sm font-bold text-[var(--foreground)]">Canonical module catalog ({manageableCatalog.filter(matchesQuery).length})</h2>
+                <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">Catalog version {catalog.version}. The admin hub stays protected from community-level changes.</p>
+              </div>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {manageableCatalog.filter(matchesQuery).map((module) => (
+                  <article key={module.key} className="mana-card-subtle p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-[var(--foreground)]">{module.label}</p>
+                      <Badge variant="primary">{module.category}</Badge>
+                    </div>
+                    <p className="mt-1 font-mono text-xs text-[var(--muted-foreground)]">
+                      {module.key}{module.parentModuleKey ? ` · Parent: ${module.parentModuleKey}` : ''}
+                    </p>
+                    {module.aliases.length > 0 ? (
+                      <p className="mt-1 text-xs text-[var(--muted-foreground)]">Aliases: {module.aliases.join(', ')}</p>
+                    ) : null}
+                  </article>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </>
+      ) : null}
+    </div>
+  );
 }

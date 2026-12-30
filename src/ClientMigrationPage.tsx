@@ -107,21 +107,20 @@ export default function ClientMigrationPage() {
   const reconciliations = Array.isArray(selectedProject?.reconciliations) ? (selectedProject.reconciliations as AnyRec[]) : [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
-        title="Client Data Migration Workspace"
+        title="Client Migration Workspace"
         description="Plan society cutovers from legacy systems (MyGate, ADDA, NoBrokerHood), track milestones, reconciliations, and staged imports."
-        actions={<Button variant="outline" size="sm" disabled={loading || busy} onClick={() => void loadProjects()}>Refresh</Button>}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <select aria-label="Community" className="mana-select" value={communityId} onChange={(e) => setCommunityId(e.target.value)}>
+              {communities.map((c) => <option key={c.id} value={String(c.id)}>{c.name} (#{c.id})</option>)}
+            </select>
+            <Button variant="outline" size="sm" disabled={loading || busy} onClick={() => void loadProjects()}>Refresh</Button>
+          </div>
+        }
       />
       {notice ? <NotificationBanner variant={notice.variant} onDismiss={() => setNotice(null)}>{notice.text}</NotificationBanner> : null}
-
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="space-y-1 text-xs font-medium text-slate-600">Community
-          <select className="block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" value={communityId} onChange={(e) => setCommunityId(e.target.value)}>
-            {communities.map((c) => <option key={c.id} value={String(c.id)}>{c.name} (#{c.id})</option>)}
-          </select>
-        </label>
-      </div>
 
       <div className="grid gap-4 md:grid-cols-4">
         <StatCard label="Migration Projects" value={String(projects.length)} />
@@ -157,15 +156,20 @@ export default function ClientMigrationPage() {
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader><CardTitle>Milestones — {textOf(selectedProject, 'sourceSystem')} ({textOf(selectedProject, 'status')})</CardTitle></CardHeader>
-            <CardContent className="space-y-2">
-              {milestones.length === 0 ? <p className="text-sm text-slate-500">No milestones generated.</p> : milestones.map((m, idx) => {
+            <CardContent className="space-y-2.5">
+              {milestones.length === 0 ? <p className="text-sm text-[var(--muted-foreground)]">No milestones generated.</p> : milestones.map((m, idx) => {
                 const code = textOf(m, 'code');
                 const done = textOf(m, 'status').toUpperCase() === 'COMPLETED';
                 return (
-                  <div key={code + idx} className="flex items-center justify-between rounded-lg border p-3 text-sm">
+                  <div
+                    key={code + idx}
+                    className={`flex items-center justify-between gap-2 rounded-lg border p-3 text-sm ${
+                      done ? 'border-emerald-500/30 bg-emerald-500/10' : 'border-amber-500/30 bg-amber-500/10'
+                    }`}
+                  >
                     <div>
-                      <p className="font-semibold">{textOf(m, 'title', 'code')}</p>
-                      <p className="text-xs text-slate-500">{code} · {textOf(m, 'status')}</p>
+                      <p className="font-semibold text-[var(--foreground)]">{textOf(m, 'title', 'code')}</p>
+                      <p className="font-mono text-xs text-[var(--muted-foreground)]">{code} · {textOf(m, 'status')}</p>
                     </div>
                     {!done ? <Button size="sm" variant="outline" disabled={busy} onClick={() => void markMilestoneDone(String(selectedProject.id), code)}>Mark Done</Button> : <Badge variant="success">COMPLETED</Badge>}
                   </div>
@@ -175,24 +179,24 @@ export default function ClientMigrationPage() {
           </Card>
 
           <Card>
-            <CardHeader><CardTitle>Reconciliations & Staged Imports</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-sm">
+            <CardHeader><CardTitle>Reconciliations &amp; Staged Imports</CardTitle></CardHeader>
+            <CardContent className="space-y-2.5 text-sm">
               {reconciliations.map((r, idx) => (
-                <div key={'rec-' + idx} className="flex items-center justify-between rounded-lg border p-3">
+                <div key={'rec-' + idx} className="mana-card-subtle flex items-center justify-between gap-2 p-3">
                   <div>
-                    <p className="font-semibold">{textOf(r, 'moduleKey')} ({textOf(r, 'targetRows')}/{textOf(r, 'sourceRows')} rows)</p>
-                    <p className="text-xs text-slate-500">Evidence: {textOf(r, 'evidenceReference')}</p>
+                    <p className="font-semibold text-[var(--foreground)]">{textOf(r, 'moduleKey')} ({textOf(r, 'targetRows')}/{textOf(r, 'sourceRows')} rows)</p>
+                    <p className="font-mono text-xs text-[var(--muted-foreground)]">Evidence: {textOf(r, 'evidenceReference')}</p>
                   </div>
                   <Badge variant={textOf(r, 'status') === 'APPROVED' ? 'success' : 'warning'}>{textOf(r, 'status')}</Badge>
                 </div>
               ))}
               {imports.map((imp, idx) => (
-                <div key={'imp-' + idx} className="flex items-center justify-between rounded-lg bg-slate-50 p-3">
-                  <span>{textOf(imp, 'fileName')} ({textOf(imp, 'validRows')}/{textOf(imp, 'rowCount')} valid)</span>
+                <div key={'imp-' + idx} className="mana-card-subtle flex items-center justify-between gap-2 p-3">
+                  <span className="font-mono text-xs">{textOf(imp, 'fileName')} ({textOf(imp, 'validRows')}/{textOf(imp, 'rowCount')} valid)</span>
                   <Badge>{textOf(imp, 'status')}</Badge>
                 </div>
               ))}
-              {reconciliations.length === 0 && imports.length === 0 ? <p className="text-slate-500">No reconciliations or CSV import batches staged yet.</p> : null}
+              {reconciliations.length === 0 && imports.length === 0 ? <p className="text-[var(--muted-foreground)]">No reconciliations or CSV import batches staged yet.</p> : null}
             </CardContent>
           </Card>
         </div>

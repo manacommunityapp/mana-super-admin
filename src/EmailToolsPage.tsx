@@ -98,7 +98,7 @@ export default function EmailToolsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title="Email Builder & Delivery Logs"
         description="Inspect email dispatch metrics and delivery logs, and author reusable HTML email templates."
@@ -113,49 +113,53 @@ export default function EmailToolsPage() {
         <StatCard label="Builder Templates" value={String(templates.length)} />
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant={tab === 'logs' ? 'primary' : 'outline'} onClick={() => setTab('logs')}>Delivery Logs</Button>
-        <Button size="sm" variant={tab === 'builder' ? 'primary' : 'outline'} onClick={() => setTab('builder')}>HTML Template Builder</Button>
+      <div className="inline-flex flex-wrap gap-1 rounded-xl border border-[var(--border)] bg-[var(--card)] p-1">
+        <Button size="sm" variant={tab === 'logs' ? 'primary' : 'ghost'} onClick={() => setTab('logs')}>Delivery Logs</Button>
+        <Button size="sm" variant={tab === 'builder' ? 'primary' : 'ghost'} onClick={() => setTab('builder')}>HTML Template Builder</Button>
       </div>
 
       {loading ? <div className="grid min-h-40 place-items-center"><Spinner label="Loading email tools" /></div> : null}
 
       {!loading && tab === 'logs' ? (
         <div className="space-y-4">
-          <div className="flex flex-wrap gap-2">
-            <select
-              aria-label="Filter email status"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-            >
-              <option value="ALL">All statuses</option>
-              <option value="SENT">SENT</option>
-              <option value="FAILED">FAILED</option>
-              <option value="SKIPPED">SKIPPED</option>
-            </select>
-            <Input placeholder="Search recipient or subject…" value={keyword} onChange={(e) => setKeyword(e.target.value)} className="max-w-xs" />
-            <Button variant="outline" size="sm" onClick={() => void loadAll()}>Apply filter</Button>
-          </div>
+          <Card>
+            <CardContent className="flex flex-wrap items-center gap-2 p-4">
+              <select
+                aria-label="Filter email status"
+                className="mana-select"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+              >
+                <option value="ALL">All statuses</option>
+                <option value="SENT">SENT</option>
+                <option value="FAILED">FAILED</option>
+                <option value="SKIPPED">SKIPPED</option>
+              </select>
+              <Input placeholder="Search recipient or subject…" value={keyword} onChange={(e) => setKeyword(e.target.value)} className="max-w-xs" />
+              <Button variant="outline" size="sm" onClick={() => void loadAll()}>Apply filter</Button>
+            </CardContent>
+          </Card>
 
-          <div className="space-y-2">
-            {logs.length === 0 ? (
-              <Card><CardContent className="p-6"><EmptyState title="No email delivery logs" description="Dispatched emails appear here once mail delivery runs." /></CardContent></Card>
-            ) : logs.map((row, idx) => {
-              const st = textOf(row, 'status').toUpperCase();
-              return (
-                <Card key={String(row.id ?? idx)}>
-                  <CardContent className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
-                    <div>
-                      <p className="font-semibold">{textOf(row, 'subject', 'templateType')}</p>
-                      <p className="text-xs text-slate-500">To: {textOf(row, 'recipientEmail', 'recipient')} · {textOf(row, 'templateType')} · {textOf(row, 'sentAt', 'createdAt')}</p>
+          <Card>
+            <CardContent className="divide-y divide-[var(--border)] p-0">
+              {logs.length === 0 ? (
+                <div className="p-6"><EmptyState title="No email delivery logs" description="Dispatched emails appear here once mail delivery runs." /></div>
+              ) : logs.map((row, idx) => {
+                const st = textOf(row, 'status').toUpperCase();
+                return (
+                  <div key={String(row.id ?? idx)} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[var(--foreground)]">{textOf(row, 'subject', 'templateType')}</p>
+                      <p className="font-mono text-xs text-[var(--muted-foreground)]">
+                        {textOf(row, 'recipientEmail', 'recipient')} · {textOf(row, 'templateType')} · {textOf(row, 'sentAt', 'createdAt')}
+                      </p>
                     </div>
                     <Badge variant={st === 'SENT' ? 'success' : st === 'FAILED' ? 'danger' : 'warning'}>{st}</Badge>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
         </div>
       ) : null}
 
@@ -171,7 +175,7 @@ export default function EmailToolsPage() {
                 <textarea
                   aria-label="HTML body"
                   rows={6}
-                  className="w-full rounded-lg border border-slate-300 p-2.5 font-mono text-xs"
+                  className="mana-textarea font-mono text-xs"
                   value={tplHtml}
                   onChange={(e) => setTplHtml(e.target.value)}
                 />
@@ -182,16 +186,16 @@ export default function EmailToolsPage() {
 
           <Card>
             <CardHeader><CardTitle>Saved Builder Templates ({templates.length})</CardTitle></CardHeader>
-            <CardContent className="space-y-2">
+            <CardContent className="space-y-2.5">
               {templates.length === 0 ? (
                 <EmptyState title="No builder templates" description="Create an email template to see it listed here." />
               ) : templates.map((tpl, idx) => {
                 const id = String(tpl.id ?? idx);
                 return (
-                  <div key={id} className="flex items-center justify-between rounded-lg border p-3 text-sm">
-                    <div>
-                      <p className="font-semibold">{textOf(tpl, 'templateName', 'name')}</p>
-                      <p className="text-xs text-slate-500">{textOf(tpl, 'subject')} · {textOf(tpl, 'category')}</p>
+                  <div key={id} className="mana-card-subtle flex items-center justify-between gap-2 p-3 text-sm">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-[var(--foreground)]">{textOf(tpl, 'templateName', 'name')}</p>
+                      <p className="truncate font-mono text-xs text-[var(--muted-foreground)]">{textOf(tpl, 'subject')} · {textOf(tpl, 'category')}</p>
                     </div>
                     <Button size="sm" variant="outline" disabled={busy} onClick={() => void deleteTemplate(id)}>Delete</Button>
                   </div>

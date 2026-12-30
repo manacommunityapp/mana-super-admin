@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'rea
 import { getPortalAccessRule } from '@manacommunityapp/auth-sdk';
 import { PortalAccessProvider } from '@manacommunityapp/auth-sdk/react';
 import { createAuthApi, ManaApiError, type StoredUser } from '@manacommunityapp/api-sdk';
-import { AppShell, AuthPanel, Badge, Button, Card, CardContent, Input, NotificationBanner, PageHeader, Spinner, UserProfileMenu } from '@manacommunityapp/ui-kit';
+import { AppShell, AuthPanel, Badge, Button, Card, CardContent, Input, PageHeader, Spinner, UserProfileMenu } from '@manacommunityapp/ui-kit';
 import { api, onUnauthorized } from './lib/api';
 import OverviewPage from './OverviewPage';
 import './index.css';
@@ -144,6 +144,7 @@ function PlatformWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
   const [theme, setTheme] = useState<'light' | 'dark'>(() => (localStorage.getItem('mana-sa-theme') === 'dark' ? 'dark' : 'light'));
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.classList.toggle('dark', theme === 'dark');
     localStorage.setItem('mana-sa-theme', theme);
   }, [theme]);
   useEffect(() => {
@@ -195,13 +196,63 @@ function PlatformWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       denied={(decision) => <main className="mx-auto grid min-h-screen max-w-xl place-items-center p-6"><Card><CardContent className="space-y-4 p-6"><PageHeader title="Platform workspace unavailable" description={decision.message} /><Button variant="outline" onClick={onLogout} disabled={busy}>Sign out</Button></CardContent></Card></main>}
     >
       <AppShell
-        brand={<span className="font-bold tracking-tight text-white">Mana</span>}
+        brand={
+          <span className="inline-flex items-center gap-2.5">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#4F46E5] text-sm font-bold text-white shadow-sm">
+              M
+            </span>
+            <span className="font-bold tracking-tight text-white">Mana</span>
+          </span>
+        }
         portalName={portalName}
         sidebarVariant="brand"
         activeItemId={activeItemId}
         navGroups={navGroups}
         onNavigate={navigate}
-        headerActions={<div className="flex items-center gap-2"><Button variant="outline" size="sm" onClick={() => setPaletteOpen(true)} title="Open command palette (Ctrl+K)">Search <kbd className="ml-1 rounded bg-slate-100 px-1 py-0.5 font-mono text-[10px] text-slate-600">Ctrl+K</kbd></Button><Badge variant="success">Super Admin</Badge></div>}
+        footer={
+          <div className="flex items-center justify-between gap-2 text-xs text-indigo-100/80">
+            <span className="truncate font-mono" title={pathname}>route: {pathname}</span>
+            <span className="shrink-0 rounded-full bg-[#2A358C] px-2 py-0.5 font-semibold text-white">v4.18</span>
+          </div>
+        }
+        headerActions={
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              title="Open command palette (Ctrl+K)"
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--mana-bg-elevated)] px-2.5 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:border-[var(--primary)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] sm:px-3"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <span className="hidden sm:inline">Jump to route…</span>
+              <kbd className="hidden rounded border border-[var(--border)] bg-[var(--card)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--foreground)] sm:inline">
+                Ctrl+K
+              </kbd>
+            </button>
+            <Badge variant="primary" className="hidden sm:inline-flex">Super Admin</Badge>
+            <button
+              type="button"
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              className="grid h-9 w-9 place-items-center rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+            >
+              {theme === 'dark' ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                </svg>
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+              )}
+            </button>
+          </div>
+        }
         userMenu={
           <UserProfileMenu
             name={user.fullName || user.email || String(user.userId)}
@@ -215,32 +266,40 @@ function PlatformWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         }
       >
         {paletteOpen ? (
-          <div role="dialog" aria-modal="true" aria-label="Quick navigation" className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 p-4 pt-20" onClick={() => setPaletteOpen(false)}>
-            <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl space-y-3" onClick={(e) => e.stopPropagation()}>
-              <Input
-                autoFocus
-                placeholder="Jump to any page or module..."
-                value={paletteQuery}
-                onChange={(e) => setPaletteQuery(e.target.value)}
-              />
-              <ul className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+          <div role="dialog" aria-modal="true" aria-label="Quick navigation" className="fixed inset-0 z-50 flex items-start justify-center bg-[#0B1026]/60 p-4 pt-20 backdrop-blur-xs" onClick={() => setPaletteOpen(false)}>
+            <div className="w-full max-w-xl space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center gap-2 border-b border-[var(--border)] pb-3">
+                <Input
+                  autoFocus
+                  placeholder="Jump to any page, route, or module..."
+                  value={paletteQuery}
+                  onChange={(e) => setPaletteQuery(e.target.value)}
+                />
+                <kbd className="shrink-0 rounded-md border border-[var(--border)] bg-[var(--muted)] px-2 py-1 font-mono text-[11px] font-semibold text-[var(--muted-foreground)]">
+                  ESC
+                </kbd>
+              </div>
+              <ul className="max-h-80 divide-y divide-[var(--border)] overflow-y-auto">
                 {paletteMatches.map((item) => (
                   <li key={item.id}>
                     <button
                       type="button"
-                      className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm hover:bg-emerald-50"
+                      className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors hover:bg-[var(--mana-accent-soft)]"
                       onClick={() => {
                         navigate(item);
                         setPaletteOpen(false);
                         setPaletteQuery('');
                       }}
                     >
-                      <span className="font-medium text-slate-900">{item.label}</span>
-                      <span className="text-xs text-slate-500">{item.group}</span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold text-[var(--foreground)]">{item.label}</span>
+                        <span className="block text-[11px] text-[var(--muted-foreground)]">{item.group}</span>
+                      </span>
+                      <span className="shrink-0 font-mono text-xs text-[var(--muted-foreground)]">{item.href}</span>
                     </button>
                   </li>
                 ))}
-                {paletteMatches.length === 0 ? <li className="px-3 py-4 text-center text-xs text-slate-500">No matching pages.</li> : null}
+                {paletteMatches.length === 0 ? <li className="px-3 py-6 text-center text-xs text-[var(--muted-foreground)]">No matching pages or routes.</li> : null}
               </ul>
             </div>
           </div>

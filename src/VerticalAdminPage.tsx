@@ -82,9 +82,9 @@ export default function VerticalAdminPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
-        title="Sports Metadata & Jewellery Vendors Admin"
+        title="Sports & Jewellery"
         description="Manage global sports catalog metadata/formats and verify registered jewellery vendors."
         actions={<Button variant="outline" size="sm" disabled={loading || busy} onClick={() => void loadAll()}>Refresh</Button>}
       />
@@ -96,9 +96,9 @@ export default function VerticalAdminPage() {
         <StatCard label="Verified Jewellers" value={loading ? '…' : String(jewellers.filter((j) => Boolean(j.isVerified) || String(j.verificationStatus).toUpperCase() === 'VERIFIED').length)} />
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant={tab === 'sports-meta' ? 'primary' : 'outline'} onClick={() => setTab('sports-meta')}>Sports Metadata</Button>
-        <Button size="sm" variant={tab === 'jewellery' ? 'primary' : 'outline'} onClick={() => setTab('jewellery')}>Jewellery Vendors</Button>
+      <div className="inline-flex flex-wrap gap-1 rounded-xl border border-[var(--border)] bg-[var(--card)] p-1">
+        <Button size="sm" variant={tab === 'sports-meta' ? 'primary' : 'ghost'} onClick={() => setTab('sports-meta')}>Sports Metadata</Button>
+        <Button size="sm" variant={tab === 'jewellery' ? 'primary' : 'ghost'} onClick={() => setTab('jewellery')}>Jewellery Vendors</Button>
       </div>
 
       {loading ? <div className="grid min-h-40 place-items-center"><Spinner label="Loading vertical admin data" /></div> : null}
@@ -127,8 +127,8 @@ export default function VerticalAdminPage() {
                 <Card key={id}>
                   <CardContent className="flex items-start justify-between gap-3 p-4 text-sm">
                     <div>
-                      <p className="font-semibold">{textOf(sp, 'name')} {sp.icon ? <span className="ml-1">{String(sp.icon)}</span> : null}</p>
-                      <p className="text-xs text-slate-500">Formats: {formats}</p>
+                      <p className="font-semibold text-[var(--foreground)]">{textOf(sp, 'name')} {sp.icon ? <span className="ml-1">{String(sp.icon)}</span> : null}</p>
+                      <p className="font-mono text-xs text-[var(--muted-foreground)]">Formats: {formats}</p>
                     </div>
                     <Button size="sm" variant="outline" disabled={busy} onClick={() => void runAction('Sport deactivated.', () => api.delete(`/sports/meta/${id}`))}>Remove</Button>
                   </CardContent>
@@ -144,7 +144,7 @@ export default function VerticalAdminPage() {
           <div className="flex flex-wrap gap-2">
             <select
               aria-label="Filter jewellery vendor status"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              className="mana-select"
               value={vendorStatusFilter}
               onChange={(e) => setVendorStatusFilter(e.target.value)}
             >
@@ -165,8 +165,8 @@ export default function VerticalAdminPage() {
                 <Card key={id}>
                   <CardContent className="flex items-start justify-between gap-3 p-4 text-sm">
                     <div className="space-y-1">
-                      <p className="font-semibold">{textOf(jv, 'shopName', 'businessName')}</p>
-                      <p className="text-xs text-slate-500">Owner: {textOf(jv, 'ownerName')} · {textOf(jv, 'phoneNumber')} · BIS: {textOf(jv, 'bisHallmarkLicense')}</p>
+                      <p className="font-semibold text-[var(--foreground)]">{textOf(jv, 'shopName', 'businessName')}</p>
+                      <p className="font-mono text-xs text-[var(--muted-foreground)]">Owner: {textOf(jv, 'ownerName')} · {textOf(jv, 'phoneNumber')} · BIS: {textOf(jv, 'bisHallmarkLicense')}</p>
                       <Badge variant={verified ? 'success' : 'warning'}>{verified ? 'VERIFIED' : textOf(jv, 'verificationStatus')}</Badge>
                     </div>
                     <Button size="sm" variant="outline" disabled={busy} onClick={() => void runAction(verified ? 'Verification revoked.' : 'Jewellery vendor verified.', () => api.patch(`/jewellery/vendors/${id}/verify`, { verified: !verified }))}>

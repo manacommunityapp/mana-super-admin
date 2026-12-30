@@ -143,7 +143,7 @@ export default function PlatformAnalyticsPage({
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Dashboard mode">
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--card)] p-1" role="group" aria-label="Dashboard mode">
             {(
               [
                 ['all', 'All Modes'],
@@ -152,7 +152,7 @@ export default function PlatformAnalyticsPage({
                 ['revenue', 'Revenue & Payments'],
               ] as Array<[DashboardMode, string]>
             ).map(([mode, label]) => (
-              <Button key={mode} size="sm" variant={dashboardMode === mode ? 'primary' : 'outline'} onClick={() => setDashboardMode(mode)}>
+              <Button key={mode} size="sm" variant={dashboardMode === mode ? 'primary' : 'ghost'} onClick={() => setDashboardMode(mode)}>
                 {label}
               </Button>
             ))}

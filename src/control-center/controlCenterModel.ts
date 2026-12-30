@@ -29,13 +29,13 @@ export function healthBadgeVariant(status?: string | null): 'success' | 'warning
 export function healthBorderClass(status: HealthStatus): string {
   switch (status) {
     case 'UP':
-      return 'border-emerald-300 bg-emerald-50/70';
+      return 'border-emerald-500/40 bg-emerald-500/10';
     case 'DEGRADED':
-      return 'border-amber-300 bg-amber-50/70';
+      return 'border-amber-500/40 bg-amber-500/10';
     case 'DOWN':
-      return 'border-red-300 bg-red-50/80';
+      return 'border-rose-500/40 bg-rose-500/10';
     default:
-      return 'border-slate-300 bg-slate-50';
+      return 'border-[var(--border)] bg-[var(--mana-bg-subtle)]';
   }
 }
 

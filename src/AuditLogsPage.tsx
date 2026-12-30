@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { createPlatformAdminApi, type PlatformAuditLogEntry, type PlatformAuditLogPage, type PlatformAuditLogStats } from '@manacommunityapp/api-sdk';
-import { Button, Card, CardContent, DataTable, EmptyState, Input, PageHeader, Spinner, StatCard, type DataTableColumn } from '@manacommunityapp/ui-kit';
+import { Badge, Button, Card, CardContent, DataTable, EmptyState, Input, NotificationBanner, PageHeader, Spinner, StatCard, type DataTableColumn } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
 
 const platformApi = createPlatformAdminApi(api);
@@ -36,18 +36,71 @@ export default function AuditLogsPage() {
     setError(''); setPageIndex(0); setFilters({ module: draft.module, action: draft.action, userId });
   }
   const columns: DataTableColumn<PlatformAuditLogEntry>[] = [
-    { key: 'time', header: 'Time', cell: (entry) => timestamp(entry.createdAt) },
-    { key: 'actor', header: 'Actor', cell: (entry) => entry.userId == null ? 'System' : `User #${entry.userId}` },
-    { key: 'action', header: 'Action', cell: (entry) => <span className="font-medium">{entry.action}</span> },
-    { key: 'module', header: 'Module', cell: (entry) => entry.module },
-    { key: 'entity', header: 'Entity', cell: (entry) => [entry.entityName, entry.entityId].filter(Boolean).join(' · ') || '—' },
-    { key: 'details', header: 'Details', cell: (entry) => <details className="max-w-xs"><summary className="cursor-pointer text-emerald-700">View record</summary><div className="mt-2 space-y-2 break-words text-xs"><p><strong>IP:</strong> {entry.ipAddress || '—'}</p><p><strong>Correlation:</strong> {entry.correlationId || '—'}</p><p><strong>Previous:</strong> {entry.oldValue || '—'}</p><p><strong>Updated:</strong> {entry.newValue || '—'}</p></div></details> },
+    { key: 'time', header: 'Timestamp', cell: (entry) => <span className="font-mono text-xs tabular-nums text-[var(--muted-foreground)]">{timestamp(entry.createdAt)}</span> },
+    { key: 'actor', header: 'Actor', cell: (entry) => <span className="font-mono text-xs">{entry.userId == null ? 'System' : `usr_${entry.userId}`}</span> },
+    { key: 'action', header: 'Action', cell: (entry) => <Badge variant="primary" className="font-mono">{entry.action}</Badge> },
+    { key: 'module', header: 'Module', cell: (entry) => <span className="font-mono text-xs">{entry.module}</span> },
+    { key: 'entity', header: 'Entity', cell: (entry) => <span className="font-mono text-xs">{[entry.entityName, entry.entityId].filter(Boolean).join(' · ') || '—'}</span> },
+    {
+      key: 'details',
+      header: 'Details',
+      cell: (entry) => (
+        <details className="max-w-xs">
+          <summary className="cursor-pointer text-xs font-semibold text-[var(--primary)]">View record</summary>
+          <div className="mt-2 space-y-1.5 break-words font-mono text-xs text-[var(--muted-foreground)]">
+            <p><strong>IP:</strong> {entry.ipAddress || '—'}</p>
+            <p><strong>Trace:</strong> {entry.correlationId || '—'}</p>
+            <p><strong>Previous:</strong> {entry.oldValue || '—'}</p>
+            <p><strong>Updated:</strong> {entry.newValue || '—'}</p>
+          </div>
+        </details>
+      ),
+    },
   ];
-  return <div className="space-y-5">
-    <PageHeader title="Audit logs" description="Read-only platform audit events, newest first. Audit records are available to Super Admins only." />
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5"><StatCard label="Events today" value={stats.eventsToday.toLocaleString()} /><StatCard label="Users created" value={stats.usersCreatedToday.toLocaleString()} /><StatCard label="Permission changes" value={stats.permissionChangesToday.toLocaleString()} /><StatCard label="Auction events" value={stats.auctionEventsToday.toLocaleString()} /><StatCard label="Bids" value={stats.bidsToday.toLocaleString()} /></div>
-    <Card><CardContent className="p-4"><form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={applyFilters}><label className="space-y-1 text-sm font-medium">Module<Input value={draft.module} onChange={(event) => setDraft({ ...draft, module: event.target.value })} placeholder="Exact module" /></label><label className="space-y-1 text-sm font-medium">Action<Input value={draft.action} onChange={(event) => setDraft({ ...draft, action: event.target.value })} placeholder="Exact action" /></label><label className="space-y-1 text-sm font-medium">Actor user ID<Input inputMode="numeric" value={draft.userId} onChange={(event) => setDraft({ ...draft, userId: event.target.value })} placeholder="Optional" /></label><div className="flex items-end gap-2"><Button type="submit">Apply filters</Button><Button type="button" variant="outline" onClick={() => { const cleared = { module: '', action: '', userId: '' }; setDraft(cleared); setFilters(cleared); setPageIndex(0); }}>Clear</Button></div></form></CardContent></Card>
-    {error ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
-    <Card><CardContent className="p-0">{loading ? <div className="grid min-h-40 place-items-center"><Spinner label="Loading audit log" /></div> : <><DataTable caption="Platform audit log" columns={columns} rows={page?.content ?? []} getRowId={(entry) => entry.id} emptyState={<EmptyState title="No audit events found" description="There are no records for this page and filter." />} /><div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 p-4 text-sm"><span>{page ? `${page.totalElements.toLocaleString()} records · page ${page.page + 1} of ${Math.max(page.totalPages, 1)}` : 'No results'}</span><div className="flex gap-2"><Button variant="outline" size="sm" disabled={!page || page.page <= 0} onClick={() => setPageIndex((value) => Math.max(0, value - 1))}>Previous</Button><Button variant="outline" size="sm" disabled={!page || page.page + 1 >= page.totalPages} onClick={() => setPageIndex((value) => value + 1)}>Next</Button></div></div></>}</CardContent></Card>
-  </div>;
+  return (
+    <div className="space-y-5">
+      <PageHeader title="Audit logs" description="Immutable Super Admin audit events with actor, target resource, and trace ID." />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <StatCard label="Events today" value={stats.eventsToday.toLocaleString()} />
+        <StatCard label="Users created" value={stats.usersCreatedToday.toLocaleString()} />
+        <StatCard label="Permission changes" value={stats.permissionChangesToday.toLocaleString()} />
+        <StatCard label="Auction events" value={stats.auctionEventsToday.toLocaleString()} />
+        <StatCard label="Bids" value={stats.bidsToday.toLocaleString()} />
+      </div>
+      <Card>
+        <CardContent className="p-4">
+          <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={applyFilters}>
+            <label className="space-y-1 text-xs font-semibold text-[var(--foreground)]">Module<Input value={draft.module} onChange={(event) => setDraft({ ...draft, module: event.target.value })} placeholder="Exact module" /></label>
+            <label className="space-y-1 text-xs font-semibold text-[var(--foreground)]">Action<Input value={draft.action} onChange={(event) => setDraft({ ...draft, action: event.target.value })} placeholder="Exact action" /></label>
+            <label className="space-y-1 text-xs font-semibold text-[var(--foreground)]">Actor user ID<Input inputMode="numeric" value={draft.userId} onChange={(event) => setDraft({ ...draft, userId: event.target.value })} placeholder="Optional" /></label>
+            <div className="flex items-end gap-2">
+              <Button type="submit">Apply filters</Button>
+              <Button type="button" variant="outline" onClick={() => { const cleared = { module: '', action: '', userId: '' }; setDraft(cleared); setFilters(cleared); setPageIndex(0); }}>Clear</Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+      {error ? <NotificationBanner variant="error">{error}</NotificationBanner> : null}
+      <Card>
+        <CardContent className="p-0">
+          {loading ? (
+            <div className="grid min-h-40 place-items-center"><Spinner label="Loading audit log" /></div>
+          ) : (
+            <>
+              <DataTable caption="Platform audit log" columns={columns} rows={page?.content ?? []} getRowId={(entry) => entry.id} emptyState={<EmptyState title="No audit events found" description="There are no records for this page and filter." />} />
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] p-4 text-sm">
+                <span className="font-mono text-xs text-[var(--muted-foreground)] tabular-nums">
+                  {page ? `${page.totalElements.toLocaleString()} records · page ${page.page + 1} of ${Math.max(page.totalPages, 1)}` : 'No results'}
+                </span>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" disabled={!page || page.page <= 0} onClick={() => setPageIndex((value) => Math.max(0, value - 1))}>Previous</Button>
+                  <Button variant="outline" size="sm" disabled={!page || page.page + 1 >= page.totalPages} onClick={() => setPageIndex((value) => value + 1)}>Next</Button>
+                </div>
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
 }

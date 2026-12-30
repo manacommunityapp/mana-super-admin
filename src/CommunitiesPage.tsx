@@ -87,10 +87,19 @@ export default function CommunitiesPage() {
   }
 
   const columns: DataTableColumn<PlatformCommunitySummary>[] = [
-    { key: 'name', header: 'Community', cell: (community) => <span className="font-medium">{community.name}</span> },
-    { key: 'type', header: 'Type', cell: (community) => [community.type, community.subtype].filter(Boolean).join(' · ') || '—' },
+    {
+      key: 'name',
+      header: 'Community',
+      cell: (community) => (
+        <div>
+          <span className="block font-semibold text-[var(--foreground)]">{community.name}</span>
+          <span className="block font-mono text-xs text-[var(--muted-foreground)]">comm_{community.id}</span>
+        </div>
+      ),
+    },
+    { key: 'type', header: 'Type', cell: (community) => <span className="font-mono text-xs">{[community.type, community.subtype].filter(Boolean).join(' · ') || '—'}</span> },
     { key: 'location', header: 'Location', cell: (community) => [community.area, community.city, community.state].filter(Boolean).join(', ') || '—' },
-    { key: 'modules', header: 'Enabled modules', cell: (community) => community.enabledModules?.length ?? 0 },
+    { key: 'modules', header: 'Enabled modules', cell: (community) => <span className="font-mono tabular-nums">{community.enabledModules?.length ?? 0}</span> },
     { key: 'status', header: 'Status', cell: (community) => <Badge variant={community.active ? 'success' : 'warning'}>{community.active ? 'Active' : 'Inactive'}</Badge> },
     {
       key: 'actions',
@@ -108,33 +117,37 @@ export default function CommunitiesPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Communities" description={state.status === 'ready' ? `${filtered.length} of ${communities.length} communities shown, including inactive records.` : 'Platform community directory and administration.'} actions={<Button variant="outline" disabled={state.status === 'loading'} onClick={reload}>{state.status === 'error' ? 'Retry' : 'Refresh'}</Button>} />
+      <PageHeader
+        title="Communities"
+        description={state.status === 'ready' ? `${filtered.length} of ${communities.length} communities shown, including inactive records.` : 'Platform community directory and administration.'}
+        actions={<Button variant="outline" disabled={state.status === 'loading'} onClick={reload}>{state.status === 'error' ? 'Retry' : 'Refresh'}</Button>}
+      />
       {notice ? <NotificationBanner variant={notice.variant} onDismiss={() => setNotice(null)}>{notice.text}</NotificationBanner> : null}
 
       {editing ? (
-        <Card>
+        <Card className="border-2 border-[var(--primary)]/40">
           <CardHeader><CardTitle>Edit Community #{editing.id}</CardTitle></CardHeader>
           <CardContent>
             <form className="grid gap-3 md:grid-cols-3" onSubmit={(e) => void saveEdit(e)}>
-              <label className="space-y-1 text-xs font-medium text-slate-600">Name
+              <label className="space-y-1 text-xs font-semibold text-[var(--muted-foreground)]">Name
                 <Input required value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
               </label>
-              <label className="space-y-1 text-xs font-medium text-slate-600">Type
+              <label className="space-y-1 text-xs font-semibold text-[var(--muted-foreground)]">Type
                 <Input value={editing.type} onChange={(e) => setEditing({ ...editing, type: e.target.value })} placeholder="APARTMENT / RWA / SCHOOL" />
               </label>
-              <label className="space-y-1 text-xs font-medium text-slate-600">Subtype
+              <label className="space-y-1 text-xs font-semibold text-[var(--muted-foreground)]">Subtype
                 <Input value={editing.subtype} onChange={(e) => setEditing({ ...editing, subtype: e.target.value })} />
               </label>
-              <label className="space-y-1 text-xs font-medium text-slate-600">Area
+              <label className="space-y-1 text-xs font-semibold text-[var(--muted-foreground)]">Area
                 <Input value={editing.area} onChange={(e) => setEditing({ ...editing, area: e.target.value })} />
               </label>
-              <label className="space-y-1 text-xs font-medium text-slate-600">City
+              <label className="space-y-1 text-xs font-semibold text-[var(--muted-foreground)]">City
                 <Input value={editing.city} onChange={(e) => setEditing({ ...editing, city: e.target.value })} />
               </label>
-              <label className="space-y-1 text-xs font-medium text-slate-600">State
+              <label className="space-y-1 text-xs font-semibold text-[var(--muted-foreground)]">State
                 <Input value={editing.state} onChange={(e) => setEditing({ ...editing, state: e.target.value })} />
               </label>
-              <label className="flex items-center gap-2 text-sm text-slate-700 md:col-span-3">
+              <label className="flex items-center gap-2 text-sm text-[var(--foreground)] md:col-span-3">
                 <input type="checkbox" checked={editing.active} onChange={(e) => setEditing({ ...editing, active: e.target.checked })} />
                 Community active
               </label>
@@ -147,10 +160,22 @@ export default function CommunitiesPage() {
         </Card>
       ) : null}
 
-      <DirectoryControls query={query} status={status} onQuery={setQuery} onStatus={setStatus} label="Search communities" />
-      {state.status === 'error' ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{state.message}</p> : null}
+      <Card><CardContent className="p-4"><DirectoryControls query={query} status={status} onQuery={setQuery} onStatus={setStatus} label="Search communities" /></CardContent></Card>
+      {state.status === 'error' ? <NotificationBanner variant="error">{state.message}</NotificationBanner> : null}
       <Card><CardContent className="p-0">
-        {state.status === 'loading' ? <div className="grid min-h-40 place-items-center"><Spinner label="Loading platform communities" /></div> : state.status === 'error' ? <p className="p-6 text-sm text-slate-600">The community directory is unavailable. Use Retry to reload it.</p> : <DataTable caption="Platform community directory" columns={columns} rows={filtered} getRowId={(community) => community.id} emptyState={<EmptyState title="No communities found" description={communities.length ? 'No communities match these filters.' : 'The platform directory has no community records.'} />} />}
+        {state.status === 'loading' ? (
+          <div className="grid min-h-40 place-items-center"><Spinner label="Loading platform communities" /></div>
+        ) : state.status === 'error' ? (
+          <p className="p-6 text-sm text-[var(--muted-foreground)]">The community directory is unavailable. Use Retry to reload it.</p>
+        ) : (
+          <DataTable
+            caption="Platform community directory"
+            columns={columns}
+            rows={filtered}
+            getRowId={(community) => community.id}
+            emptyState={<EmptyState title="No communities found" description={communities.length ? 'No communities match these filters.' : 'The platform directory has no community records.'} />}
+          />
+        )}
       </CardContent></Card>
     </div>
   );

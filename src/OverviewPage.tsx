@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPlatformAdminApi, type PlatformAuditLogEntry, type PlatformBusinessRevenueSummary, type PlatformCommunitySummary, type PlatformUserPage } from '@manacommunityapp/api-sdk';
-import { Button, Card, CardContent, Spinner } from '@manacommunityapp/ui-kit';
+import { Badge, Button, Card, CardContent, NotificationBanner, Spinner } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
 
 const platformApi = createPlatformAdminApi(api);
 type Range = '30' | '90' | '365';
 const localDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-const money = (amount: number | null | undefined) => amount == null ? '—' : new Intl.NumberFormat(undefined, { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount);
+const money = (amount: number | null | undefined) => amount == null ? '—' : new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount);
 const shortTime = (value: string) => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
@@ -56,97 +56,332 @@ export default function OverviewPage({ onNavigate }: Props) {
   const activeCommunities = communities.filter((community) => community.active !== false).length;
   const activeModules = new Set(communities.flatMap((community) => community.enabledModules ?? [])).size;
   const attention = [
-    ...(summary?.transactions?.paymentsFailed ? [{ label: 'Payments failed in selected period', value: summary.transactions.paymentsFailed.toLocaleString(), href: '/analytics', tone: 'amber' }] : []),
-    ...(summary?.business?.overdueSettlements ? [{ label: 'Overdue settlements', value: summary.business.overdueSettlements.toLocaleString(), href: '/platform-ops', tone: 'rose' }] : []),
-    ...(summary?.unavailableMetrics?.length ? [{ label: 'Metrics not reported by the API', value: summary.unavailableMetrics.length.toLocaleString(), href: '/analytics', tone: 'slate' }] : []),
+    ...(summary?.transactions?.paymentsFailed ? [{ label: 'Payments failed in selected period', detail: 'Review failed gateway callbacks and retries', value: summary.transactions.paymentsFailed.toLocaleString(), href: '/analytics', actionLabel: 'Inspect analytics', tone: 'rose' as const }] : []),
+    ...(summary?.business?.overdueSettlements ? [{ label: 'Overdue vendor settlements', detail: 'Pending payout reconciliation', value: summary.business.overdueSettlements.toLocaleString(), href: '/platform-ops', actionLabel: 'Open operations', tone: 'amber' as const }] : []),
+    ...(summary?.unavailableMetrics?.length ? [{ label: 'Metrics not reported by the API', detail: 'Partial telemetry coverage for selected period', value: summary.unavailableMetrics.length.toLocaleString(), href: '/analytics', actionLabel: 'View coverage', tone: 'info' as const }] : []),
   ];
   const go = (href: string) => onNavigate?.(href);
   const dateLabel = `${dates.from} — ${dates.to}`;
 
-  if (loading && !summary && communities.length === 0) return <div className="grid min-h-64 place-items-center"><Spinner label="Loading admin overview" /></div>;
+  if (loading && !summary && communities.length === 0) {
+    return <div className="grid min-h-64 place-items-center"><Spinner label="Loading admin overview" /></div>;
+  }
 
-  return <div className="space-y-5 pb-6">
-    <section className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-indigo-100 bg-gradient-to-r from-white via-indigo-50/70 to-sky-50 px-5 py-5 shadow-sm sm:px-7">
-      <div>
-        <p className="mb-1 text-xs font-bold uppercase tracking-[.16em] text-indigo-600">Mana platform administration</p>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Admin Control Center</h1>
-        <p className="mt-1 text-sm text-slate-600">Your platform operations, community footprint, and business activity in one view.</p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="sr-only" htmlFor="overview-range">Date range</label>
-        <select id="overview-range" value={range} onChange={(event) => setRange(event.target.value as Range)} className="rounded-xl border border-indigo-100 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 shadow-sm">
-          <option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option>
-        </select>
-        <Button variant="outline" disabled={loading} onClick={() => setRefreshKey((key) => key + 1)}>{loading ? 'Refreshing…' : '↻ Refresh'}</Button>
-      </div>
-    </section>
-
-    {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">Overview metrics could not be loaded: {error}</p>}
-    <section aria-label="Platform key metrics" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Kpi label="Platform users" value={users?.totalElements?.toLocaleString() ?? '—'} note="Registered accounts" color="indigo" icon="♟" />
-      <Kpi label="Active communities" value={communities.length ? activeCommunities.toLocaleString() : '—'} note={`${communities.length.toLocaleString()} in directory`} color="emerald" icon="⌂" />
-      <Kpi label="Payment volume" value={money(summary?.revenue?.gmv)} note={`Selected period · ${dateLabel}`} color="blue" icon="₹" />
-      <Kpi label="Active modules" value={communities.length ? activeModules.toLocaleString() : '—'} note={`${summary?.modules?.length ?? 0} with activity`} color="violet" icon="▦" />
-    </section>
-
-    <section className="grid gap-4 xl:grid-cols-[1.02fr_1.45fr_1fr]">
-      <Card><CardContent className="p-0">
-        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-4"><h2 className="font-bold text-slate-950">Needs attention</h2><button onClick={() => go('/platform-ops')} className="text-xs font-bold text-indigo-700 hover:underline">Open operations →</button></div>
-        <div className="divide-y divide-slate-100">
-          {attention.map((item) => <button key={item.label} onClick={() => go(item.href)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50">
-            <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm font-bold ${item.tone === 'rose' ? 'bg-rose-100 text-rose-700' : item.tone === 'amber' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}`}>!</span>
-            <span className="min-w-0 flex-1 text-sm font-medium text-slate-800">{item.label}</span><span className="text-lg font-bold text-slate-950">{item.value}</span>
-          </button>)}
-          {!attention.length && <p className="px-4 py-7 text-sm text-slate-500">No payment or settlement issues were reported for this period.</p>}
+  return (
+    <div className="space-y-4 pb-6">
+      {/* Stitch Deep Indigo Hero Banner */}
+      <section className="mana-hero-banner flex flex-col gap-4 rounded-2xl p-5 text-white shadow-sm lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0 space-y-1">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-200">Mana platform administration</p>
+          <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">Admin Control Center</h1>
+          <p className="text-sm text-indigo-100">Platform-wide governance, settlement health, and module activity across all Mana communities.</p>
         </div>
-      </CardContent></Card>
-
-      <Card><CardContent className="p-0">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-4"><div><h2 className="font-bold text-slate-950">Community activity</h2><p className="mt-0.5 text-xs text-slate-500">Module usage and transactions · {dateLabel}</p></div><button onClick={() => go('/analytics')} className="text-xs font-bold text-indigo-700 hover:underline">View analytics →</button></div>
-        {summary?.modules?.length ? <div className="overflow-x-auto"><table className="w-full min-w-[480px] text-left text-sm"><thead><tr className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><th className="px-4 py-2.5">Module</th><th className="px-3 py-2.5 text-right">Active users</th><th className="px-3 py-2.5 text-right">Orders</th><th className="px-4 py-2.5 text-right">Volume</th></tr></thead><tbody>{summary.modules.slice(0, 6).map((module) => <tr key={module.module} className="border-t border-slate-100"><td className="px-4 py-3 font-semibold text-slate-800">{module.module}</td><td className="px-3 py-3 text-right tabular-nums">{module.activeUsers.toLocaleString()}</td><td className="px-3 py-3 text-right tabular-nums">{module.orderCount.toLocaleString()}</td><td className="px-4 py-3 text-right font-semibold tabular-nums">{money(module.grossPaymentVolume)}</td></tr>)}</tbody></table></div> : <p className="px-4 py-8 text-sm text-slate-500">No module activity was returned for this period.</p>}
-      </CardContent></Card>
-
-      <Card><CardContent className="p-4">
-        <div className="mb-4 flex items-center justify-between"><div><h2 className="font-bold text-slate-950">Platform snapshot</h2><p className="mt-0.5 text-xs text-slate-500">Current directory and payment totals</p></div><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">Live data</span></div>
-        <div className="space-y-4">
-          <Snapshot label="Commission revenue" value={money(summary?.revenue?.commission)} />
-          <Snapshot label="Successful payments" value={summary?.transactions?.paymentsSucceeded?.toLocaleString() ?? '—'} />
-          <Snapshot label="Active vendors" value={summary?.business?.activeVendors?.toLocaleString() ?? '—'} />
-          <Snapshot label="Paying communities" value={summary?.business?.activePayingCommunities?.toLocaleString() ?? '—'} />
-          <div className="rounded-xl bg-indigo-50 p-3"><p className="text-xs font-semibold text-indigo-700">KYC and verification</p><p className="mt-1 text-sm text-indigo-950">Review individual records in the Users workspace.</p><button onClick={() => go('/users')} className="mt-2 text-xs font-bold text-indigo-700 hover:underline">Open user directory →</button></div>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <label className="sr-only" htmlFor="overview-range">Date range</label>
+          <select
+            id="overview-range"
+            value={range}
+            onChange={(event) => setRange(event.target.value as Range)}
+            className="h-10 rounded-lg border border-indigo-300/30 bg-[#2A358C]/90 px-3 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-white/50"
+          >
+            <option value="30" className="bg-[#121936] text-white">Last 30 days</option>
+            <option value="90" className="bg-[#121936] text-white">Last 90 days</option>
+            <option value="365" className="bg-[#121936] text-white">Last year</option>
+          </select>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => setRefreshKey((key) => key + 1)}
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-white px-3.5 text-sm font-semibold text-[#4F46E5] shadow-xs transition-colors hover:bg-indigo-50 disabled:opacity-60"
+          >
+            <span>{loading ? 'Refreshing…' : '↻ Refresh data'}</span>
+          </button>
         </div>
-      </CardContent></Card>
-    </section>
+      </section>
 
-    <section className="rounded-2xl border border-indigo-100 bg-white p-4 shadow-sm sm:p-5">
-      <div className="mb-3 flex items-center justify-between"><div><h2 className="font-bold text-slate-950">Quick actions</h2><p className="mt-0.5 text-xs text-slate-500">Jump to common platform administration tasks.</p></div><span className="text-lg text-indigo-600">✦</span></div>
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
-        <Action title="Manage communities" description="Directory and module access" onClick={() => go('/communities')} />
-        <Action title="Review users" description="Accounts and verification" onClick={() => go('/users')} />
-        <Action title="Subscriptions" description="Plans and billing status" onClick={() => go('/subscriptions')} />
-        <Action title="Platform settings" description="Configuration and controls" onClick={() => go('/settings')} />
-        <Action title="Audit logs" description="Recent administrative events" onClick={() => go('/audit-logs')} />
-      </div>
-    </section>
+      {error ? (
+        <NotificationBanner variant="error">
+          Overview metrics could not be loaded: {error}
+        </NotificationBanner>
+      ) : null}
 
-    <section className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
-      <Card><CardContent className="p-0">
-        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-4"><div><h2 className="font-bold text-slate-950">Recent admin activity</h2><p className="mt-0.5 text-xs text-slate-500">Latest recorded platform audit events</p></div><button onClick={() => go('/audit-logs')} className="text-xs font-bold text-indigo-700 hover:underline">View all →</button></div>
-        {activity.length ? <div className="divide-y divide-slate-100">{activity.map((entry) => <div key={entry.id} className="grid gap-x-3 gap-y-1 px-4 py-3 text-sm sm:grid-cols-[1fr_1.2fr_auto]"><span className="font-semibold text-slate-800">{entry.action}</span><span className="text-slate-600">{entry.module}{entry.entityName ? ` · ${entry.entityName}` : ''}</span><span className="text-xs text-slate-500 sm:text-right">{shortTime(entry.createdAt)}</span></div>)}</div> : <p className="px-4 py-7 text-sm text-slate-500">No audit events are available right now.</p>}
-      </CardContent></Card>
-      <Card><CardContent className="p-4">
-        <div className="mb-4 flex items-center justify-between"><div><h2 className="font-bold text-slate-950">Business pulse</h2><p className="mt-0.5 text-xs text-slate-500">Selected period transaction performance</p></div><span className="text-xl text-emerald-600">↗</span></div>
-        <div className="grid grid-cols-2 gap-3"><Pulse label="Payments started" value={summary?.transactions?.paymentsStarted?.toLocaleString() ?? '—'} /><Pulse label="Payments failed" value={summary?.transactions?.paymentsFailed?.toLocaleString() ?? '—'} /><Pulse label="Completed orders" value={summary?.business?.completedOrders?.toLocaleString() ?? '—'} /><Pulse label="Completed bookings" value={summary?.business?.completedBookings?.toLocaleString() ?? '—'} /></div>
-        <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500">Metrics shown are returned by platform APIs for {dateLabel}. Unreported values are left blank.</p>
-      </CardContent></Card>
-    </section>
-  </div>;
+      {/* 4 Primary KPI Cards */}
+      <section aria-label="Platform key metrics" className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+        <Kpi
+          label="Platform users"
+          value={users?.totalElements?.toLocaleString() ?? '—'}
+          badge="Registered"
+          badgeVariant="success"
+          note="All tenant accounts"
+        />
+        <Kpi
+          label="Active communities"
+          value={communities.length ? activeCommunities.toLocaleString() : '—'}
+          badge={`${communities.length.toLocaleString()} total`}
+          badgeVariant="info"
+          note="Verified directory footprint"
+        />
+        <Kpi
+          label="Payment volume"
+          value={money(summary?.revenue?.gmv)}
+          badge="GMV"
+          badgeVariant="primary"
+          note={dateLabel}
+        />
+        <Kpi
+          label="Active modules"
+          value={communities.length ? activeModules.toLocaleString() : '—'}
+          badge={`${summary?.modules?.length ?? 0} active`}
+          badgeVariant="default"
+          note="Enabled across tenants"
+        />
+      </section>
+
+      {/* Needs Attention (2 cols) + Platform Snapshot & Quick Actions (1 col) */}
+      <section className="grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardContent className="flex h-full flex-col gap-4 p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-[var(--foreground)]">Needs attention</h2>
+                <p className="text-xs text-[var(--muted-foreground)]">Live operational exceptions &amp; partial-telemetry notices</p>
+              </div>
+              <Badge variant={attention.length ? 'warning' : 'success'}>
+                {attention.length ? `${attention.length} item${attention.length === 1 ? '' : 's'}` : 'All clear'}
+              </Badge>
+            </div>
+            <div className="flex flex-col gap-3">
+              {attention.map((item) => (
+                <div
+                  key={item.label}
+                  className={`flex flex-col justify-between gap-3 rounded-lg border p-3.5 sm:flex-row sm:items-center ${
+                    item.tone === 'rose'
+                      ? 'border-rose-500/30 bg-rose-500/10'
+                      : item.tone === 'amber'
+                        ? 'border-amber-500/30 bg-amber-500/10'
+                        : 'border-cyan-500/30 bg-cyan-500/10'
+                  }`}
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-[var(--foreground)]">{item.label}</span>
+                      <span className="font-mono text-sm font-bold tabular-nums text-[var(--foreground)]">{item.value}</span>
+                    </div>
+                    <p className="text-xs text-[var(--muted-foreground)]">{item.detail}</p>
+                  </div>
+                  <Button size="sm" variant="outline" className="shrink-0" onClick={() => go(item.href)}>
+                    {item.actionLabel}
+                  </Button>
+                </div>
+              ))}
+              {!attention.length ? (
+                <div className="rounded-lg border border-[var(--border)] bg-[var(--mana-bg-subtle)] p-5 text-sm text-[var(--muted-foreground)]">
+                  No payment failures, overdue settlements, or missing telemetry signals were reported for {dateLabel}.
+                </div>
+              ) : null}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="flex h-full flex-col justify-between gap-4 p-4 sm:p-5">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-[var(--foreground)]">Platform snapshot</h2>
+                <Badge variant="success">Live data</Badge>
+              </div>
+              <p className="text-xs text-[var(--muted-foreground)]">Settled platform totals ({dateLabel})</p>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <SnapshotTile label="Commission rev." value={money(summary?.revenue?.commission)} />
+              <SnapshotTile label="Successful txns" value={summary?.transactions?.paymentsSucceeded?.toLocaleString() ?? '—'} />
+              <SnapshotTile label="Active vendors" value={summary?.business?.activeVendors?.toLocaleString() ?? '—'} />
+              <SnapshotTile label="Paying tenants" value={summary?.business?.activePayingCommunities?.toLocaleString() ?? '—'} />
+            </div>
+            <div className="space-y-2 border-t border-[var(--border)] pt-3">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Quick actions</p>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  ['Communities', '/communities'],
+                  ['Users', '/users'],
+                  ['Subscriptions', '/subscriptions'],
+                  ['Platform Settings', '/settings'],
+                  ['Audit Logs', '/audit-logs'],
+                ].map(([label, href]) => (
+                  <button
+                    key={href}
+                    type="button"
+                    onClick={() => go(href)}
+                    className="inline-flex h-8 items-center rounded-lg border border-[var(--border)] bg-[var(--mana-bg-elevated)] px-2.5 text-xs font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--mana-accent-soft)]"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </section>
+
+      {/* Community Activity Table (2 cols) + Business Pulse & Recent Admin Activity (1 col) */}
+      <section className="grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardContent className="flex h-full flex-col gap-4 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-[var(--foreground)]">Community activity by module</h2>
+                <p className="text-xs text-[var(--muted-foreground)]">Aggregated module usage &amp; transaction volume ({dateLabel})</p>
+              </div>
+              <button type="button" onClick={() => go('/analytics')} className="text-xs font-semibold text-[var(--primary)] hover:underline">
+                Open Analytics Hub →
+              </button>
+            </div>
+            {summary?.modules?.length ? (
+              <>
+                <div className="hidden overflow-x-auto sm:block">
+                  <table className="w-full border-collapse text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-[var(--border)] text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+                        <th className="py-2.5 pr-4">Module</th>
+                        <th className="px-4 py-2.5 text-right">Active users</th>
+                        <th className="px-4 py-2.5 text-right">Orders</th>
+                        <th className="py-2.5 pl-4 text-right">Volume</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border)]">
+                      {summary.modules.slice(0, 6).map((module) => (
+                        <tr key={module.module} className="hover:bg-[var(--mana-bg-subtle)]">
+                          <td className="py-3 pr-4">
+                            <span className="font-mono text-xs font-semibold text-[var(--foreground)]">{module.module}</span>
+                          </td>
+                          <td className="px-4 py-3 text-right tabular-nums text-[var(--foreground)]">{module.activeUsers.toLocaleString()}</td>
+                          <td className="px-4 py-3 text-right tabular-nums text-[var(--foreground)]">{module.orderCount.toLocaleString()}</td>
+                          <td className="py-3 pl-4 text-right font-mono text-xs font-semibold tabular-nums text-[var(--foreground)]">{money(module.grossPaymentVolume)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="flex flex-col gap-2 sm:hidden">
+                  {summary.modules.slice(0, 6).map((module) => (
+                    <div key={module.module} className="flex items-center justify-between rounded-lg border border-[var(--border)] bg-[var(--mana-bg-subtle)] p-3">
+                      <div className="min-w-0">
+                        <p className="truncate font-mono text-xs font-semibold text-[var(--foreground)]">{module.module}</p>
+                        <p className="font-mono text-[11px] text-[var(--muted-foreground)] tabular-nums">
+                          {module.activeUsers.toLocaleString()} users · {module.orderCount.toLocaleString()} orders
+                        </p>
+                      </div>
+                      <span className="font-mono text-xs font-semibold tabular-nums text-[var(--foreground)]">{money(module.grossPaymentVolume)}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="py-6 text-sm text-[var(--muted-foreground)]">No module activity was returned for this period.</p>
+            )}
+          </CardContent>
+        </Card>
+
+        <div className="flex flex-col gap-4">
+          <Card>
+            <CardContent className="space-y-3 p-4 sm:p-5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold text-[var(--foreground)]">Business pulse</h2>
+                <button type="button" onClick={() => go('/users')} className="text-xs font-semibold text-[var(--primary)] hover:underline">
+                  KYC directory →
+                </button>
+              </div>
+              <div className="divide-y divide-[var(--border)] text-sm">
+                <PulseRow label="Payments started" value={summary?.transactions?.paymentsStarted?.toLocaleString() ?? '—'} />
+                <PulseRow label="Payments failed" value={summary?.transactions?.paymentsFailed?.toLocaleString() ?? '—'} tone="danger" />
+                <PulseRow label="Completed orders" value={summary?.business?.completedOrders?.toLocaleString() ?? '—'} tone="success" />
+                <PulseRow label="Completed bookings" value={summary?.business?.completedBookings?.toLocaleString() ?? '—'} tone="success" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="flex-1">
+            <CardContent className="space-y-3 p-4 sm:p-5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold text-[var(--foreground)]">Recent admin activity</h2>
+                <button type="button" onClick={() => go('/audit-logs')} className="text-xs font-semibold text-[var(--primary)] hover:underline">
+                  All logs
+                </button>
+              </div>
+              {activity.length ? (
+                <ul className="divide-y divide-[var(--border)]">
+                  {activity.map((entry) => (
+                    <li key={entry.id} className="py-2.5 first:pt-0 last:pb-0">
+                      <p className="text-xs font-semibold text-[var(--foreground)]">
+                        {entry.action}{' '}
+                        <span className="font-mono font-normal text-[var(--muted-foreground)]">
+                          {entry.module}{entry.entityName ? ` · ${entry.entityName}` : ''}
+                        </span>
+                      </p>
+                      <p className="mt-0.5 font-mono text-[11px] text-[var(--muted-foreground)]">
+                        {entry.userId != null ? `usr_${entry.userId}` : 'system'} · {shortTime(entry.createdAt)}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="py-4 text-xs text-[var(--muted-foreground)]">No audit events are available right now.</p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </section>
+    </div>
+  );
 }
 
-function Kpi({ label, value, note, color, icon }: { label: string; value: string; note: string; color: string; icon: string }) {
-  const palette: Record<string, string> = { indigo: 'from-indigo-50 to-white text-indigo-700 ring-indigo-100', emerald: 'from-emerald-50 to-white text-emerald-700 ring-emerald-100', blue: 'from-sky-50 to-white text-sky-700 ring-sky-100', violet: 'from-violet-50 to-white text-violet-700 ring-violet-100' };
-  return <div className={`rounded-2xl bg-gradient-to-br p-4 shadow-sm ring-1 ${palette[color]}`}><div className="flex items-start justify-between"><div><p className="text-sm font-semibold text-slate-600">{label}</p><p className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950">{value}</p></div><span className="grid h-11 w-11 place-items-center rounded-xl bg-white/80 text-xl font-bold shadow-sm">{icon}</span></div><p className="mt-3 truncate text-xs font-medium text-slate-500">{note}</p></div>;
+function Kpi({
+  label,
+  value,
+  badge,
+  badgeVariant,
+  note,
+}: {
+  label: string;
+  value: string;
+  badge: string;
+  badgeVariant: 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'info';
+  note: string;
+}) {
+  return (
+    <Card className="card-hover-lift">
+      <CardContent className="flex h-full flex-col justify-between gap-2.5 p-4">
+        <span className="text-xs font-semibold text-[var(--muted-foreground)]">{label}</span>
+        <div className="flex flex-wrap items-baseline gap-2">
+          <span className="text-xl font-bold tracking-tight tabular-nums text-[var(--foreground)] sm:text-2xl">{value}</span>
+          <Badge variant={badgeVariant}>{badge}</Badge>
+        </div>
+        <span className="truncate text-xs text-[var(--muted-foreground)]">{note}</span>
+      </CardContent>
+    </Card>
+  );
 }
-function Snapshot({ label, value }: { label: string; value: string }) { return <div className="flex items-center justify-between border-b border-slate-100 pb-3 last:border-0 last:pb-0"><span className="text-sm text-slate-600">{label}</span><span className="text-sm font-bold tabular-nums text-slate-950">{value}</span></div>; }
-function Action({ title, description, onClick }: { title: string; description: string; onClick: () => void }) { return <button onClick={onClick} className="rounded-xl border border-slate-200 bg-gradient-to-br from-white to-indigo-50/50 p-3 text-left transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-sm"><span className="block text-sm font-bold text-indigo-950">{title} <span className="text-indigo-600">→</span></span><span className="mt-1 block text-xs text-slate-500">{description}</span></button>; }
-function Pulse({ label, value }: { label: string; value: string }) { return <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-lg font-bold tabular-nums text-slate-950">{value}</p></div>; }
+
+function SnapshotTile({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="mana-card-subtle flex flex-col gap-1 p-3">
+      <span className="text-xs text-[var(--muted-foreground)]">{label}</span>
+      <span className="text-sm font-bold tabular-nums text-[var(--foreground)]">{value}</span>
+    </div>
+  );
+}
+
+function PulseRow({ label, value, tone }: { label: string; value: string; tone?: 'success' | 'danger' }) {
+  const valueClass =
+    tone === 'danger'
+      ? 'text-[var(--mana-danger)]'
+      : tone === 'success'
+        ? 'text-[var(--mana-success)]'
+        : 'text-[var(--foreground)]';
+  return (
+    <div className="flex items-center justify-between py-2 first:pt-0 last:pb-0">
+      <span className="text-xs text-[var(--muted-foreground)]">{label}</span>
+      <span className={`font-mono text-sm font-bold tabular-nums ${valueClass}`}>{value}</span>
+    </div>
+  );
+}

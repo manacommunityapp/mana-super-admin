@@ -2,19 +2,302 @@
 @import '@manacommunityapp/ui-kit/tokens.css';
 @source '../node_modules/@manacommunityapp/ui-kit/src/**/*.{ts,tsx}';
 
+/*
+ * Mana Platform Admin — Stitch DESIGN.md semantic tokens (light + dark).
+ * Replaces legacy invert filter with true deep-indigo/slate dark tokens.
+ */
 :root {
   color-scheme: light;
+
+  /* Surfaces & Canvas */
+  --mana-bg-base: #F0F4FF;
+  --mana-bg-card: #FFFFFF;
+  --mana-bg-subtle: #F8FAFF;
+  --mana-bg-elevated: #F1F5FF;
+  --mana-bg-container-high: #E6ECFF;
+  --mana-bg-input: #FFFFFF;
+
+  /* Borders */
+  --mana-border: #E0E5F2;
+  --mana-border-hover: #C7D2FE;
+
+  /* Typography & Ink */
+  --mana-text-primary: #0D0D2B;
+  --mana-text-muted: #52587A;
+  --mana-text-dim: #6B7094;
+  --mana-font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --mana-font-heading: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --mana-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  /* Brand Accent & Selection */
+  --mana-accent: #4F46E5;
+  --mana-accent-hover: #4338CA;
+  --mana-accent-pressed: #312E81;
+  --mana-accent-glow: rgba(79, 70, 229, 0.16);
+  --mana-accent-soft: #EEF2FF;
+  --hero-gradient: linear-gradient(135deg, #1E2772 0%, #4F46E5 100%);
+
+  /* Semantic Status Tokens */
+  --mana-success: #059669;
+  --mana-success-bg: #D1FAE5;
+  --mana-success-fg: #065F46;
+  --mana-warning: #D97706;
+  --mana-warning-bg: #FEF3C7;
+  --mana-warning-fg: #78350F;
+  --mana-danger: #DC2626;
+  --mana-error-bg: #FEE2E2;
+  --mana-error-fg: #991B1B;
+  --mana-info: #0891B2;
+  --mana-info-bg: #CFFAFE;
+  --mana-info-fg: #155E75;
+
+  /* UI Kit Semantic Aliases */
+  --background: var(--mana-bg-base);
+  --foreground: var(--mana-text-primary);
+  --card: var(--mana-bg-card);
+  --card-foreground: var(--mana-text-primary);
+  --popover: var(--mana-bg-card);
+  --popover-foreground: var(--mana-text-primary);
+  --primary: var(--mana-accent);
+  --primary-foreground: #FFFFFF;
+  --secondary: #E0E7FF;
+  --secondary-foreground: #1E2772;
+  --muted: var(--mana-bg-elevated);
+  --muted-foreground: var(--mana-text-muted);
+  --accent: #EEF2FF;
+  --accent-foreground: #312E81;
+  --destructive: var(--mana-danger);
+  --destructive-foreground: #FFFFFF;
+  --border: var(--mana-border);
+  --input-background: var(--mana-bg-input);
+  --ring: #4F46E5;
+  --radius: 1rem;
+
+  /* Deep Indigo Sidebar Backbone */
+  --sidebar: #1E2772;
+  --sidebar-hover: #2A358C;
+  --sidebar-foreground: #E0E7FF;
+  --sidebar-primary: #4F46E5;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #4F46E5;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: #2A358C;
+  --sidebar-ring: #A5B4FC;
 }
 
+html.dark,
 html[data-theme='dark'] {
   color-scheme: dark;
-  filter: invert(0.92) hue-rotate(180deg);
-  background-color: #0b1220;
+
+  --mana-bg-base: #0B1026;
+  --mana-bg-card: #121936;
+  --mana-bg-subtle: #0E142C;
+  --mana-bg-elevated: #1A2347;
+  --mana-bg-container-high: #232E59;
+  --mana-bg-input: #0E142C;
+
+  --mana-border: #2B3766;
+  --mana-border-hover: #3E4F91;
+
+  --mana-text-primary: #EEF2FF;
+  --mana-text-muted: #A5B0D6;
+  --mana-text-dim: #6B75A1;
+
+  --mana-accent: #818CF8;
+  --mana-accent-hover: #A5B4FC;
+  --mana-accent-pressed: #C7D2FE;
+  --mana-accent-glow: rgba(129, 140, 248, 0.2);
+  --mana-accent-soft: rgba(55, 48, 163, 0.55);
+
+  --mana-success: #34D399;
+  --mana-success-bg: rgba(6, 95, 70, 0.65);
+  --mana-success-fg: #D1FAE5;
+  --mana-warning: #FBBF24;
+  --mana-warning-bg: rgba(180, 83, 9, 0.35);
+  --mana-warning-fg: #FEF3C7;
+  --mana-danger: #F87171;
+  --mana-error-bg: rgba(127, 29, 29, 0.65);
+  --mana-error-fg: #FEE2E2;
+  --mana-info: #22D3EE;
+  --mana-info-bg: rgba(21, 94, 117, 0.65);
+  --mana-info-fg: #CFFAFE;
+
+  --background: var(--mana-bg-base);
+  --foreground: var(--mana-text-primary);
+  --card: var(--mana-bg-card);
+  --card-foreground: var(--mana-text-primary);
+  --popover: var(--mana-bg-card);
+  --popover-foreground: var(--mana-text-primary);
+  --primary: var(--mana-accent);
+  --primary-foreground: #0F1035;
+  --secondary: #3730A3;
+  --secondary-foreground: #E0E7FF;
+  --muted: var(--mana-bg-elevated);
+  --muted-foreground: var(--mana-text-muted);
+  --accent: #232E59;
+  --accent-foreground: #E0E7FF;
+  --destructive: #F87171;
+  --destructive-foreground: #450A0A;
+  --border: var(--mana-border);
+  --input: rgba(129, 140, 248, 0.22);
+  --input-background: var(--mana-bg-input);
+  --ring: #818CF8;
+
+  --sidebar: #1E2772;
+  --sidebar-hover: #2A358C;
+  --sidebar-foreground: #E0E7FF;
+  --sidebar-primary: #4F46E5;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #4F46E5;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: #2B3766;
+  --sidebar-ring: #818CF8;
 }
 
-html[data-theme='dark'] img,
-html[data-theme='dark'] svg,
-html[data-theme='dark'] video,
-html[data-theme='dark'] pre {
-  filter: invert(1) hue-rotate(180deg);
+/* Override ui-kit sidebar gradient with DESIGN.md solid #1E2772 backbone */
+.bg-sidebar {
+  background: var(--sidebar) !important;
+}
+
+/* Stitch-aligned shared utility primitives */
+.mana-hero-banner {
+  background: var(--hero-gradient);
+}
+
+.mana-card {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  box-shadow: 0 1px 3px 0 rgba(30, 39, 114, 0.05);
+}
+
+.mana-card-subtle {
+  background-color: var(--mana-bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+
+.mana-select {
+  height: 2.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background-color: var(--mana-bg-input);
+  color: var(--foreground);
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
+  transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+
+.mana-select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--mana-accent-glow);
+}
+
+.mana-textarea {
+  width: 100%;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background-color: var(--mana-bg-input);
+  color: var(--foreground);
+  padding: 0.625rem 0.75rem;
+  font-size: 0.875rem;
+  transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+
+.mana-textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--mana-accent-glow);
+}
+
+/* Tabular numbers & monospace clarity */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Semantic Dark-Mode Compatibility Safety Net for deep legacy utility classes */
+html.dark .bg-white,
+html[data-theme='dark'] .bg-white {
+  background-color: var(--mana-bg-card);
+}
+
+html.dark .bg-slate-50,
+html[data-theme='dark'] .bg-slate-50,
+html.dark .bg-slate-100,
+html[data-theme='dark'] .bg-slate-100 {
+  background-color: var(--mana-bg-elevated);
+}
+
+html.dark .border-slate-100,
+html[data-theme='dark'] .border-slate-100,
+html.dark .border-slate-200,
+html[data-theme='dark'] .border-slate-200,
+html.dark .border-slate-300,
+html[data-theme='dark'] .border-slate-300 {
+  border-color: var(--mana-border);
+}
+
+html.dark .text-slate-950,
+html[data-theme='dark'] .text-slate-950,
+html.dark .text-slate-900,
+html[data-theme='dark'] .text-slate-900,
+html.dark .text-slate-800,
+html[data-theme='dark'] .text-slate-800 {
+  color: var(--mana-text-primary);
+}
+
+html.dark .text-slate-700,
+html[data-theme='dark'] .text-slate-700,
+html.dark .text-slate-600,
+html[data-theme='dark'] .text-slate-600,
+html.dark .text-slate-500,
+html[data-theme='dark'] .text-slate-500,
+html.dark .text-slate-400,
+html[data-theme='dark'] .text-slate-400 {
+  color: var(--mana-text-muted);
+}
+
+html.dark .bg-red-50,
+html[data-theme='dark'] .bg-red-50,
+html.dark .bg-rose-50,
+html[data-theme='dark'] .bg-rose-50 {
+  background-color: var(--mana-error-bg);
+}
+
+html.dark .text-red-700,
+html[data-theme='dark'] .text-red-700,
+html.dark .text-rose-800,
+html[data-theme='dark'] .text-rose-800,
+html.dark .text-rose-700,
+html[data-theme='dark'] .text-rose-700 {
+  color: var(--mana-error-fg);
+}
+
+html.dark .bg-emerald-50,
+html[data-theme='dark'] .bg-emerald-50 {
+  background-color: var(--mana-success-bg);
+}
+
+html.dark .text-emerald-800,
+html[data-theme='dark'] .text-emerald-800,
+html.dark .text-emerald-700,
+html[data-theme='dark'] .text-emerald-700 {
+  color: var(--mana-success-fg);
+}
+
+html.dark .bg-indigo-50,
+html[data-theme='dark'] .bg-indigo-50,
+html.dark .bg-indigo-50\/60,
+html[data-theme='dark'] .bg-indigo-50\/60 {
+  background-color: var(--mana-accent-soft);
+}
+
+html.dark .text-indigo-950,
+html[data-theme='dark'] .text-indigo-950,
+html.dark .text-indigo-900,
+html[data-theme='dark'] .text-indigo-900,
+html.dark .text-indigo-700,
+html[data-theme='dark'] .text-indigo-700 {
+  color: #C7D2FE;
 }

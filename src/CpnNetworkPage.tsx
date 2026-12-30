@@ -71,7 +71,7 @@ export default function CpnNetworkPage() {
       {notice ? <NotificationBanner variant="success">{notice}</NotificationBanner> : null}
 
       <Card><CardContent className="space-y-3 p-5">
-        <h2 className="font-semibold">Publish network update</h2>
+        <h2 className="text-sm font-bold text-[var(--foreground)]">Publish network update</h2>
         <form className="space-y-3" onSubmit={publish}>
           <Input placeholder="Headline (optional)" value={title} onChange={(e) => setTitle(e.target.value)} />
           <Textarea required rows={2} placeholder="Share announcement across CPN network..." value={content} onChange={(e) => setContent(e.target.value)} />
@@ -87,7 +87,7 @@ export default function CpnNetworkPage() {
             <Button type="submit" size="sm" disabled={busy}>Publish CPN post</Button>
           </div>
           {modResult ? (
-            <p className="rounded-lg border border-indigo-200 bg-indigo-50 p-2.5 text-xs text-indigo-900">
+            <p className="rounded-lg border border-[var(--primary)]/30 bg-[var(--mana-accent-soft)] p-2.5 text-xs text-[var(--foreground)]">
               {modByAi
                 ? <>AI Moderation: <strong>{modResult.approved ? 'APPROVED' : 'FLAGGED'}</strong> · {modResult.guidance}</>
                 : <>AI moderation is not available right now. A simple word check {modResult.flags.length ? 'found words that need a review' : 'found nothing, but the post has not been moderated'}.</>}
@@ -96,22 +96,22 @@ export default function CpnNetworkPage() {
         </form>
       </CardContent></Card>
 
-      {loading ? <Spinner label="Loading CPN network" /> : (
+      {loading ? <div className="grid min-h-40 place-items-center"><Spinner label="Loading CPN network" /></div> : (
         <div className="grid gap-4 lg:grid-cols-2">
-          <Card><CardContent className="space-y-2 p-5">
-            <h2 className="font-semibold">CPN Feed ({countOf(problems, feed.length, 'the feed')})</h2>
+          <Card><CardContent className="space-y-2.5 p-5">
+            <h2 className="text-sm font-bold text-[var(--foreground)]">CPN Feed ({countOf(problems, feed.length, 'the feed')})</h2>
             {feed.map((p) => (
-              <div key={p.id} className="rounded border p-3 text-sm">
-                {p.title ? <div className="font-semibold">{p.title}</div> : null}
-                <p className="text-slate-600">{p.content}</p>
+              <div key={p.id} className="mana-card-subtle p-3 text-sm">
+                {p.title ? <div className="font-semibold text-[var(--foreground)]">{p.title}</div> : null}
+                <p className="text-[var(--muted-foreground)]">{p.content}</p>
               </div>
             ))}
           </CardContent></Card>
-          <Card><CardContent className="space-y-2 p-5">
-            <h2 className="font-semibold">Network Directory ({countOf(problems, directory.length, 'the directory')})</h2>
+          <Card><CardContent className="space-y-2.5 p-5">
+            <h2 className="text-sm font-bold text-[var(--foreground)]">Network Directory ({countOf(problems, directory.length, 'the directory')})</h2>
             {directory.map((d) => (
-              <div key={d.id} className="flex items-center justify-between rounded border p-3 text-sm">
-                <span><strong>{d.name}</strong> {d.headline ? `· ${d.headline}` : ''}</span>
+              <div key={d.id} className="mana-card-subtle flex items-center justify-between p-3 text-sm">
+                <span><strong className="text-[var(--foreground)]">{d.name}</strong> {d.headline ? <span className="text-[var(--muted-foreground)]">· {d.headline}</span> : ''}</span>
                 <Badge>{d.communityName || 'Partner'}</Badge>
               </div>
             ))}

@@ -75,7 +75,7 @@ export default function PlatformResiliencePage() {
           <div className="flex flex-wrap items-center gap-2">
             <select
               aria-label="Community"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+              className="mana-select"
               value={communityId ?? ''}
               onChange={(e) => setCommunityId(Number(e.target.value))}
             >
@@ -87,7 +87,7 @@ export default function PlatformResiliencePage() {
       />
       {error ? <NotificationBanner variant="error">{error}</NotificationBanner> : null}
 
-      {loading ? <Spinner label="Loading platform resilience consoles" /> : (
+      {loading ? <div className="grid min-h-40 place-items-center"><Spinner label="Loading platform resilience consoles" /></div> : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Delivery Alerts Routed" value={String(delivery?.totalAlerts ?? UNAVAILABLE)} />
@@ -98,21 +98,21 @@ export default function PlatformResiliencePage() {
 
           <div className="grid gap-4 md:grid-cols-2">
             <Card><CardContent className="space-y-2 p-5">
-              <h2 className="font-semibold">Forensic WORM Audit Verification</h2>
-              <p className="text-sm text-slate-600">
-                Events checked: {audit?.totalLocalEvents ?? UNAVAILABLE} · Status:{' '}
+              <h2 className="text-sm font-bold text-[var(--foreground)]">Forensic WORM Audit Verification</h2>
+              <p className="text-sm text-[var(--muted-foreground)]">
+                Events checked: <span className="font-mono font-semibold text-[var(--foreground)]">{audit?.totalLocalEvents ?? UNAVAILABLE}</span> · Status:{' '}
                 <Badge variant={verdict.ok ? 'success' : 'warning'}>{verdict.label}</Badge>
               </p>
-              <p className="text-sm text-slate-600">{verdict.detail}</p>
+              <p className="text-sm text-[var(--muted-foreground)]">{verdict.detail}</p>
             </CardContent></Card>
 
             <Card><CardContent className="space-y-2 p-5">
-              <h2 className="font-semibold">GST Backfill &amp; Recovery Jobs ({jobs?.length ?? UNAVAILABLE})</h2>
-              {jobs == null ? <p className="text-sm text-slate-600">Backfill jobs could not be loaded.</p>
-                : jobs.length === 0 ? <p className="text-sm text-slate-600">No active backfill jobs.</p>
+              <h2 className="text-sm font-bold text-[var(--foreground)]">GST Backfill &amp; Recovery Jobs ({jobs?.length ?? UNAVAILABLE})</h2>
+              {jobs == null ? <p className="text-sm text-[var(--muted-foreground)]">Backfill jobs could not be loaded.</p>
+                : jobs.length === 0 ? <p className="text-sm text-[var(--muted-foreground)]">No active backfill jobs.</p>
                 : jobs.map((j) => (
-                  <div key={j.jobId} className="flex items-center justify-between rounded border p-2.5 text-sm">
-                    <span>{j.incidentRef || j.jobId} · {j.processedItems ?? 0} processed</span>
+                  <div key={j.jobId} className="mana-card-subtle flex items-center justify-between p-2.5 text-sm">
+                    <span className="font-mono text-xs">{j.incidentRef || j.jobId} · {j.processedItems ?? 0} processed</span>
                     <Badge>{j.status || 'UNKNOWN'}</Badge>
                   </div>
                 ))}

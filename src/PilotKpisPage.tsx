@@ -62,18 +62,18 @@ export default function PilotKpisPage() {
     : [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
-        title="Community-Scoped Pilot KPIs"
-        description="Track adoption, activation, engagement, and unit economics per pilot community over a custom date window."
+        title="Pilot KPIs"
+        description="Track adoption, activation, engagement, and unit economics per pilot community. Unreported metrics display as Unavailable."
         actions={<Button variant="outline" size="sm" disabled={loading} onClick={() => void loadKpis()}>Refresh</Button>}
       />
 
       <Card>
         <CardContent className="flex flex-wrap items-end gap-3 p-4">
-          <label className="space-y-1 text-xs font-medium text-slate-600">Community
+          <label className="space-y-1 text-xs font-semibold text-[var(--foreground)]">Community
             <select
-              className="block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              className="mana-select mt-1 block"
               value={communityId}
               onChange={(e) => setCommunityId(e.target.value)}
             >
@@ -81,11 +81,11 @@ export default function PilotKpisPage() {
               {communities.map((c) => <option key={c.id} value={String(c.id)}>{c.name} (#{c.id})</option>)}
             </select>
           </label>
-          <label className="space-y-1 text-xs font-medium text-slate-600">From
-            <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <label className="space-y-1 text-xs font-semibold text-[var(--foreground)]">From
+            <Input type="date" className="mt-1" value={from} onChange={(e) => setFrom(e.target.value)} />
           </label>
-          <label className="space-y-1 text-xs font-medium text-slate-600">To
-            <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          <label className="space-y-1 text-xs font-semibold text-[var(--foreground)]">To
+            <Input type="date" className="mt-1" value={to} onChange={(e) => setTo(e.target.value)} />
           </label>
           <Button size="sm" disabled={loading} onClick={() => void loadKpis()}>Run KPI Query</Button>
         </CardContent>
@@ -109,11 +109,11 @@ export default function PilotKpisPage() {
           {scalarEntries.length > 0 ? (
             <Card>
               <CardHeader><CardTitle>KPI Breakdown</CardTitle></CardHeader>
-              <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <CardContent className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {scalarEntries.map(([k, v]) => (
-                  <div key={k} className="flex items-center justify-between rounded-lg border p-3 text-sm">
-                    <span className="text-slate-600">{k}</span>
-                    <Badge>{v == null ? '—' : String(v)}</Badge>
+                  <div key={k} className="mana-card-subtle flex items-center justify-between p-3 text-sm">
+                    <span className="font-mono text-xs text-[var(--muted-foreground)]">{k}</span>
+                    <Badge>{v == null ? 'Unavailable' : String(v)}</Badge>
                   </div>
                 ))}
               </CardContent>
@@ -127,9 +127,9 @@ export default function PilotKpisPage() {
                   <CardHeader><CardTitle>{section}</CardTitle></CardHeader>
                   <CardContent className="space-y-2 text-sm">
                     {Object.entries(obj as AnyRec).map(([k, v]) => (
-                      <div key={k} className="flex items-center justify-between rounded border px-3 py-2">
-                        <span className="text-slate-600">{k}</span>
-                        <span className="font-semibold">{typeof v === 'object' ? JSON.stringify(v) : String(v ?? '—')}</span>
+                      <div key={k} className="mana-card-subtle flex items-center justify-between px-3 py-2">
+                        <span className="font-mono text-xs text-[var(--muted-foreground)]">{k}</span>
+                        <span className="font-mono text-xs font-semibold tabular-nums text-[var(--foreground)]">{typeof v === 'object' ? JSON.stringify(v) : String(v ?? 'Unavailable')}</span>
                       </div>
                     ))}
                   </CardContent>

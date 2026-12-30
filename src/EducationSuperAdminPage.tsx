@@ -172,7 +172,7 @@ export default function EducationSuperAdminPage() {
             <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <Input placeholder="Group code (e.g. MANA-TRUST)" value={groupCode} onChange={(e) => setGroupCode(e.target.value)} />
               <Input placeholder="Group / Trust name" value={groupName} onChange={(e) => setGroupName(e.target.value)} />
-              <select className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" value={groupType} onChange={(e) => setGroupType(e.target.value)}>
+              <select className="mana-select" value={groupType} onChange={(e) => setGroupType(e.target.value)}>
                 <option value="SCHOOL_CHAIN">School Chain</option>
                 <option value="EDUCATIONAL_TRUST">Educational Trust</option>
                 <option value="UNIVERSITY_SYSTEM">University System</option>
@@ -193,11 +193,11 @@ export default function EducationSuperAdminPage() {
           <Card>
             <CardHeader><CardTitle>Attach Institution to Group / Trust</CardTitle></CardHeader>
             <CardContent className="flex flex-wrap gap-3">
-              <select className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" value={attachGroupId} onChange={(e) => setAttachGroupId(e.target.value)}>
+              <select className="mana-select" value={attachGroupId} onChange={(e) => setAttachGroupId(e.target.value)}>
                 <option value="">Select group</option>
                 {groups.map((g) => <option key={String(g.id)} value={String(g.id)}>{textOf(g, 'name')} ({textOf(g, 'code')})</option>)}
               </select>
-              <select className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" value={attachInstId} onChange={(e) => setAttachInstId(e.target.value)}>
+              <select className="mana-select" value={attachInstId} onChange={(e) => setAttachInstId(e.target.value)}>
                 <option value="">Select institution</option>
                 {institutions.map((i) => <option key={String(i.id)} value={String(i.id)}>{textOf(i, 'name')} ({textOf(i, 'code')})</option>)}
               </select>

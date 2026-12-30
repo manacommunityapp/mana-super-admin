@@ -219,7 +219,7 @@ export function GovernanceChangesView() {
             <form className="space-y-3 text-xs" onSubmit={(e) => void handleCreate(e)}>
               <label className="block space-y-1 font-medium">
                 Type
-                <select className="block h-10 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm" value={requestType} onChange={(e) => setRequestType(e.target.value)}>
+                <select className="mana-select mt-1 block w-full" value={requestType} onChange={(e) => setRequestType(e.target.value)}>
                   <option value="FEATURE_FLAG">FEATURE_FLAG</option>
                   <option value="CONFIG_CHANGE">CONFIG_CHANGE</option>
                   <option value="DEPLOYMENT">DEPLOYMENT</option>
