@@ -11,12 +11,13 @@ function isoOffset(daysAgo: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** A figure the server could not give is a dash, never a zero. */
 function numOf(obj: AnyRec, ...keys: string[]): string {
   for (const key of keys) {
     const val = obj[key];
     if (val !== undefined && val !== null && String(val).trim() !== '') return String(val);
   }
-  return '0';
+  return '—';
 }
 
 export default function PilotKpisPage() {
@@ -99,10 +100,10 @@ export default function PilotKpisPage() {
       ) : (
         <>
           <div className="grid gap-4 md:grid-cols-4">
-            <StatCard label="Active Residents" value={numOf(kpis, 'activeResidents', 'weeklyActiveUsers', 'dau')} />
-            <StatCard label="Signups" value={numOf(kpis, 'signups', 'totalResidents', 'registeredUsers')} />
-            <StatCard label="Activated Residents" value={numOf(kpis, 'activatedResidents', 'kycVerifiedResidents')} />
-            <StatCard label="Transactions" value={numOf(kpis, 'paymentCount', 'totalTransactions', 'ordersCount')} />
+            <StatCard label="Residents" value={numOf(kpis, 'activeResidents')} />
+            <StatCard label="New residents" value={numOf(kpis, 'signups')} />
+            <StatCard label="Booked, ordered or paid" value={numOf(kpis, 'activatedResidents')} />
+            <StatCard label="Payments succeeded" value={numOf((kpis.transactions ?? {}) as AnyRec, 'paymentsSucceeded')} />
           </div>
 
           {scalarEntries.length > 0 ? (
