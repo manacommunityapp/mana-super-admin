@@ -247,9 +247,10 @@ export default function PlatformControlCenterPage({
     <div className="space-y-5">
       <PageHeader
         title="Platform Control Center"
-        description="Unified SUPER_ADMIN architecture topology, service health, database intelligence, API catalog, logs, and operational telemetry."
+        description="Unified SUPER_ADMIN live architecture topology, service health, database intelligence, API catalog, logs, and operational telemetry."
         actions={(
           <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="success">Live Telemetry</Badge>
             <Badge variant={isProdEnv ? 'danger' : 'warning'}>{envLabel}</Badge>
             <select
               aria-label="Auto-refresh interval"
@@ -327,7 +328,7 @@ export default function PlatformControlCenterPage({
           <CardHeader>
             <CardTitle className="flex items-center justify-between text-base">
               <span>Mana Buddy — Evidence-Based Ops Diagnostics</span>
-              <Badge variant="default">Read-only advisory</Badge>
+              <Badge variant="default">Client heuristic (derived from live probes)</Badge>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
