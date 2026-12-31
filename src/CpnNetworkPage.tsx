@@ -47,7 +47,8 @@ export default function CpnNetworkPage() {
     setNotice('');
     setError('');
     try {
-      await eco.createCpnPost({ title: title.trim() || undefined, content: content.trim() });
+      // The feed stores one text, so the headline becomes its first line.
+      await eco.createCpnPost({ content: [title.trim(), content.trim()].filter(Boolean).join('\n\n') });
       setTitle('');
       setContent('');
       setNotice('CPN broadcast published.');
