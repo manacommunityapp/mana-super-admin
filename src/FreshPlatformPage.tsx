@@ -33,7 +33,7 @@ export default function FreshPlatformPage() {
   const [recallProductId, setRecallProductId] = useState('');
   const [recallBatch, setRecallBatch] = useState('');
   const [recallReason, setRecallReason] = useState('');
-  const [recallSeverity, setRecallSeverity] = useState<'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'>('HIGH');
+  const [recallSeverity, setRecallSeverity] = useState('MAJOR');
 
   const [loading, setLoading] = useState(true);
   const [problems, setProblems] = useState(NO_PROBLEMS);
@@ -96,9 +96,9 @@ export default function FreshPlatformPage() {
     if (!recallProductId || !recallReason.trim()) return;
     setBusy(true); setError(''); setNotice('');
     try {
-      await freshApi.initiateRecall({
+      await api.post('/v1/fresh/recalls/initiate', {
         vendorProductId: Number(recallProductId),
-        batchNumber: recallBatch.trim() || undefined,
+        batchId: Number(recallBatch) || undefined,
         severity: recallSeverity,
         reason: recallReason.trim(),
       });
@@ -234,12 +234,11 @@ export default function FreshPlatformPage() {
             <h2 className="text-sm font-bold text-[var(--foreground)]">Initiate Food Safety Recall</h2>
             <form className="grid gap-2" onSubmit={(e) => void triggerRecall(e)}>
               <Input type="number" placeholder="Vendor Product ID" value={recallProductId} onChange={(e) => setRecallProductId(e.target.value)} />
-              <Input placeholder="Batch Number (optional)" value={recallBatch} onChange={(e) => setRecallBatch(e.target.value)} />
-              <select className="mana-select" value={recallSeverity} onChange={(e) => setRecallSeverity(e.target.value as 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL')}>
-                <option value="LOW">LOW</option>
-                <option value="MEDIUM">MEDIUM</option>
-                <option value="HIGH">HIGH</option>
-                <option value="CRITICAL">CRITICAL</option>
+              <Input type="number" min="1" placeholder="Batch ID (optional)" value={recallBatch} onChange={(e) => setRecallBatch(e.target.value)} />
+              <select className="mana-select" value={recallSeverity} onChange={(e) => setRecallSeverity(e.target.value)}>
+                <option value="MINOR">Minor</option>
+                <option value="MAJOR">Major</option>
+                <option value="CRITICAL">Critical</option>
               </select>
               <Input placeholder="Recall reason" value={recallReason} onChange={(e) => setRecallReason(e.target.value)} />
               <Button size="sm" variant="danger" type="submit" disabled={busy}>Initiate Recall</Button>

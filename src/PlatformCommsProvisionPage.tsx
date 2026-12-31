@@ -35,6 +35,10 @@ export default function PlatformCommsProvisionPage() {
   const [communityCode, setCommunityCode] = useState('');
   const [checkCommunityId, setCheckCommunityId] = useState('1');
   const [tplName, setTplName] = useState('');
+  const [tplBody, setTplBody] = useState('');
+  const [tplCommunityId, setTplCommunityId] = useState('');
+  const [partnerId, setPartnerId] = useState('');
+  const [newKey, setNewKey] = useState<PortalRecord | null>(null);
   const [tplSubject, setTplSubject] = useState('');
 
   const loadAll = useCallback(async () => {
@@ -124,9 +128,10 @@ export default function PlatformCommsProvisionPage() {
             <CardHeader><CardTitle>Provision New Isolated Community</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               <Input placeholder="Community display name" value={communityName} onChange={(e) => setCommunityName(e.target.value)} />
-              <Input placeholder="Slug / tenant code" className="font-mono" value={communityCode} onChange={(e) => setCommunityCode(e.target.value)} />
+              <Input placeholder="Invite code (optional)" maxLength={20} className="font-mono" value={communityCode} onChange={(e) => setCommunityCode(e.target.value)} />
               <Button disabled={busy || !communityName.trim()} onClick={() => void runAction('Community tenant provisioned.', async () => {
-                await ext.provisionCommunity({ name: communityName.trim(), code: communityCode.trim() });
+                const made = await ext.provisionCommunity({ name: communityName.trim(), inviteCode: communityCode.trim() || undefined });
+                if (made.status === 'ALREADY_EXISTS') throw new Error(`That invite code already belongs to ${textOf(made, 'name')}. No new community was made.`);
                 setCommunityName(''); setCommunityCode('');
               })}>Provision Community</Button>
             </CardContent>
@@ -152,16 +157,18 @@ export default function PlatformCommsProvisionPage() {
             <CardHeader><CardTitle>Email Templates</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               <div className="flex flex-wrap gap-2">
-                <Input placeholder="Template key" className="font-mono" value={tplName} onChange={(e) => setTplName(e.target.value)} />
+                <Input type="number" min="1" placeholder="Community ID" className="max-w-32 font-mono" value={tplCommunityId} onChange={(e) => setTplCommunityId(e.target.value)} />
+                <Input placeholder="Template name" value={tplName} onChange={(e) => setTplName(e.target.value)} />
                 <Input placeholder="Email subject" value={tplSubject} onChange={(e) => setTplSubject(e.target.value)} />
-                <Button disabled={busy || !tplName.trim()} onClick={() => void runAction('Template saved.', async () => {
-                  await ext.createEmailTemplate({ name: tplName.trim(), subject: tplSubject.trim(), body: 'Notification from Mana Community' });
-                  setTplName(''); setTplSubject('');
+                <Button disabled={busy || !tplName.trim() || !tplSubject.trim() || !tplBody.trim() || !Number(tplCommunityId)} onClick={() => void runAction('Template saved.', async () => {
+                  await ext.createEmailTemplate({ communityId: Number(tplCommunityId), templateName: tplName.trim(), subject: tplSubject.trim(), html: tplBody });
+                  setTplName(''); setTplSubject(''); setTplBody('');
                 })}>Create Template</Button>
               </div>
+              <textarea aria-label="Email text" placeholder="Email text" className="mana-textarea min-h-24 w-full rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 text-sm" value={tplBody} onChange={(e) => setTplBody(e.target.value)} />
               {emailTemplates.map((tpl, idx) => (
                 <div key={String(tpl.id ?? idx)} className="mana-card-subtle flex items-center justify-between p-2.5 text-sm">
-                  <span className="font-mono text-xs text-[var(--foreground)]">{textOf(tpl, 'name', 'subject')}</span>
+                  <span className="font-mono text-xs text-[var(--foreground)]">{textOf(tpl, 'templateName', 'subject')}</span>
                   <Button size="sm" variant="outline" disabled={busy} onClick={() => void runAction('Template deleted.', () => ext.deleteEmailTemplate(String(tpl.id ?? idx)))}>Delete</Button>
                 </div>
               ))}
@@ -228,12 +235,23 @@ export default function PlatformCommsProvisionPage() {
             <CardContent className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs">
                 <span className="text-[var(--foreground)]">Rotating invalidates active webhook signing secrets and writes to Audit Logs.</span>
-                <Button size="sm" variant="danger" disabled={busy} onClick={() => void runAction('Partner key rotation initiated.', () => ext.rotatePartnerKeys({}))}>Rotate Keys</Button>
+                <Input placeholder="Partner ID" maxLength={64} className="max-w-40 font-mono" value={partnerId} onChange={(e) => setPartnerId(e.target.value)} />
+                <Button size="sm" variant="danger" disabled={busy || !partnerId.trim()} onClick={() => void runAction('New partner key issued.', async () => {
+                  setNewKey(await ext.rotatePartnerKeys({ partnerId: partnerId.trim() }));
+                  setPartnerId('');
+                })}>Rotate key</Button>
               </div>
+              {newKey ? (
+                <div className="mana-card-subtle space-y-1 p-3 text-xs">
+                  <p>Give this secret to {textOf(newKey, 'partnerId')} for key {textOf(newKey, 'keyId')}:</p>
+                  <p className="break-all font-mono">{textOf(newKey, 'secretHex')}</p>
+                  <Button size="sm" variant="outline" onClick={() => setNewKey(null)}>Hide</Button>
+                </div>
+              ) : null}
               <p className="font-mono text-xs text-[var(--muted-foreground)]">Deprecated v1 API laggards: {laggards.length}</p>
               {partnerKeys.map((pk, idx) => (
                 <div key={String(pk.id ?? idx)} className="mana-card-subtle flex items-center justify-between p-2.5 text-sm">
-                  <span className="font-mono text-xs text-[var(--foreground)]">{textOf(pk, 'partnerName', 'keyPrefix')}</span>
+                  <span className="font-mono text-xs text-[var(--foreground)]">{textOf(pk, 'partnerId')} · {textOf(pk, 'keyId')}</span>
                   <Badge>{textOf(pk, 'status')}</Badge>
                 </div>
               ))}

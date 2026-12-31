@@ -23,7 +23,7 @@ function textOf(row: AnyRec, ...keys: string[]): string {
   return '—';
 }
 
-export default function EmailToolsPage() {
+export default function EmailToolsPage({ communityId }: { communityId?: number | null }) {
   const [tab, setTab] = useState<EmailTab>('logs');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -62,10 +62,15 @@ export default function EmailToolsPage() {
   async function saveTemplate(e: FormEvent) {
     e.preventDefault();
     if (!tplName.trim() || !tplSubject.trim()) return;
+    if (communityId == null) {
+      setNotice({ variant: 'error', text: 'Email templates belong to a community. Sign in with an account that has one to save a template.' });
+      return;
+    }
     setBusy(true);
     setNotice(null);
     try {
       await api.post('/email/templates', {
+        communityId,
         templateName: tplName.trim(),
         subject: tplSubject.trim(),
         category: tplCategory.trim() || 'NOTIFICATION',
