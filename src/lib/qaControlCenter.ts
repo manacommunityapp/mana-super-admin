@@ -14,10 +14,49 @@ export interface QaRepositoryEntry {
   latestRun: QaLatestRun;
 }
 
+export interface QaSentryIssueSummary {
+  id: string;
+  shortId: string;
+  title: string;
+  level: string;
+  count: number;
+  userCount?: number;
+  project?: string;
+  lastSeen?: string | null;
+  permalink?: string | null;
+  isUnhandled?: boolean;
+}
+
+export interface QaSentryMonitoring {
+  configured: boolean;
+  status: string;
+  gatePassed: boolean;
+  environment?: string;
+  checkedAt?: string;
+  metrics: {
+    unresolvedFatalCount: number;
+    unresolvedErrorCount: number;
+    totalErrorEvents24h: number;
+    crashFreeSessionRate: number | null;
+  };
+  topIssues?: QaSentryIssueSummary[];
+  reasons?: string[];
+}
+
 export interface QaControlReport {
   generatedAt: string;
   org: string;
   mode: string;
+  releaseReadiness?: {
+    passed: boolean;
+    requireSentry?: boolean;
+    ciFailingCount?: number;
+    sentryGatePassed?: boolean;
+    blockers?: string[];
+  };
+  monitoring?: {
+    sentry?: QaSentryMonitoring;
+  };
   ciSummary: {
     total: number;
     passing: number;
@@ -59,9 +98,9 @@ export function qaStatusCategory(conclusion?: string | null): Exclude<QaFilter, 
 
 export function qaBadgeVariant(conclusion?: string | null): 'success' | 'danger' | 'warning' | 'default' {
   const c = String(conclusion ?? '').toLowerCase();
-  if (c === 'success') return 'success';
-  if (c === 'failure' || c === 'timed_out' || c === 'cancelled') return 'danger';
-  if (c === 'in_progress' || c === 'queued') return 'warning';
+  if (c === 'success' || c === 'pass') return 'success';
+  if (c === 'failure' || c === 'timed_out' || c === 'cancelled' || c === 'fail') return 'danger';
+  if (c === 'in_progress' || c === 'queued' || c === 'unreachable') return 'warning';
   return 'default';
 }
 

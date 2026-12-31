@@ -55,6 +55,24 @@ describe('parseQaControlReport', () => {
       repositories: sampleRepos,
     };
     assert.equal(parseQaControlReport(valid)?.ciSummary.total, 3);
+    assert.equal(
+      parseQaControlReport({
+        ...valid,
+        monitoring: {
+          sentry: {
+            configured: true,
+            status: 'fail',
+            gatePassed: false,
+            environment: 'production',
+            metrics: { unresolvedFatalCount: 1, unresolvedErrorCount: 2, totalErrorEvents24h: 15, crashFreeSessionRate: 0.991 },
+            reasons: ['Unresolved fatal issue'],
+          },
+        },
+      })?.monitoring?.sentry?.metrics.unresolvedFatalCount,
+      1,
+    );
+    assert.equal(qaBadgeVariant('pass'), 'success');
+    assert.equal(qaBadgeVariant('fail'), 'danger');
     assert.equal(parseQaControlReport(null), null);
     assert.equal(parseQaControlReport({ generatedAt: 'x' }), null);
   });

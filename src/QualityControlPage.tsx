@@ -108,6 +108,59 @@ export default function QualityControlPage() {
             <StatCard label="Automated Cases" value={report.traceability.totalTestCases} />
           </div>
 
+          {report.monitoring?.sentry ? (
+            <Card>
+              <CardContent className="space-y-3 p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-bold text-[var(--foreground)]">Crash &amp; Error Monitoring (Sentry)</h2>
+                    <p className="font-mono text-xs text-[var(--muted-foreground)]">
+                      Env: {report.monitoring.sentry.environment || 'production'} · Unresolved Fatal:{' '}
+                      {report.monitoring.sentry.metrics.unresolvedFatalCount} · Errors:{' '}
+                      {report.monitoring.sentry.metrics.unresolvedErrorCount} · 24h Events:{' '}
+                      {report.monitoring.sentry.metrics.totalErrorEvents24h} · Crash-Free:{' '}
+                      {report.monitoring.sentry.metrics.crashFreeSessionRate != null
+                        ? `${(report.monitoring.sentry.metrics.crashFreeSessionRate * 100).toFixed(2)}%`
+                        : '—'}
+                    </p>
+                  </div>
+                  <Badge variant={qaBadgeVariant(report.monitoring.sentry.status)}>
+                    {report.monitoring.sentry.status.toUpperCase()}
+                  </Badge>
+                </div>
+                {report.monitoring.sentry.reasons?.length ? (
+                  <NotificationBanner variant="error">
+                    Release blockers: {report.monitoring.sentry.reasons.join(' | ')}
+                  </NotificationBanner>
+                ) : null}
+                {report.monitoring.sentry.topIssues?.length ? (
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[var(--border)] text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+                        <th className="py-1.5 pr-3">Issue</th>
+                        <th className="py-1.5 pr-3">Level</th>
+                        <th className="py-1.5 pr-3">Project</th>
+                        <th className="py-1.5 pr-3">Events</th>
+                        <th className="py-1.5">Title</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.monitoring.sentry.topIssues.map((issue) => (
+                        <tr key={issue.id} className="border-b border-[var(--border)]">
+                          <td className="py-1.5 pr-3 font-mono font-semibold">{issue.shortId}</td>
+                          <td className="py-1.5 pr-3 uppercase">{issue.level}</td>
+                          <td className="py-1.5 pr-3 font-mono">{issue.project || '—'}</td>
+                          <td className="py-1.5 pr-3 font-mono tabular-nums">{issue.count}</td>
+                          <td className="py-1.5">{issue.title}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : null}
+              </CardContent>
+            </Card>
+          ) : null}
+
           <Card>
             <CardContent className="space-y-4 overflow-x-auto p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
