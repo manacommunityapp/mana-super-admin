@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { createAutomationApi, createEcosystemApi, type AutomationFeedModerationResult } from '@manacommunityapp/api-sdk';
+import { createAutomationApi, createEcosystemApi, createNodApi, NOD_PORTAL_PROFILES, type AutomationFeedModerationResult } from '@manacommunityapp/api-sdk';
 import type { CpnDirectoryProfile, CpnPostSummary } from '@manacommunityapp/types';
-import { Badge, Button, Card, CardContent, Input, NotificationBanner, PageHeader, Spinner, Textarea } from '@manacommunityapp/ui-kit';
+import { Badge, Button, Card, CardContent, Input, NodControlPanel, NotificationBanner, PageHeader, Spinner, Textarea } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
 import { LoadProblemsBanner } from './lib/LoadProblemsBanner';
 import { countOf, NO_PROBLEMS, trackLoads } from './lib/loadProblems';
 
 const eco = createEcosystemApi(api);
 const automationApi = createAutomationApi();
+const nodApi = createNodApi({ portal: 'super-admin' });
+const nodProfile = NOD_PORTAL_PROFILES['super-admin'];
 
 export default function CpnNetworkPage() {
   const [feed, setFeed] = useState<CpnPostSummary[]>([]);
@@ -119,6 +121,15 @@ export default function CpnNetworkPage() {
           </CardContent></Card>
         </div>
       )}
+
+      <NodControlPanel
+        client={nodApi}
+        appId={nodProfile.id}
+        portalName={nodProfile.name}
+        skillName={nodProfile.skill}
+        defaultWorkflow={nodProfile.defaultWorkflows[0]}
+        guardrails={nodProfile.guardrails}
+      />
     </div>
   );
 }
