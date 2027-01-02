@@ -1,8 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { getPortalAccessRule } from '@manacommunityapp/auth-sdk';
 import { PortalAccessProvider } from '@manacommunityapp/auth-sdk/react';
-import { createAuthApi, ManaApiError, type StoredUser } from '@manacommunityapp/api-sdk';
-import { AppShell, AuthPanel, Badge, Button, Card, CardContent, Input, PageHeader, Spinner, UserProfileMenu } from '@manacommunityapp/ui-kit';
+import { createAuthApi, createNodApi, listPortalNodModules, ManaApiError, NOD_PORTAL_PROFILES, resolveNodModuleContext, type StoredUser } from '@manacommunityapp/api-sdk';
+import { AppShell, AuthPanel, Badge, Button, Card, CardContent, Input, NodModuleDrawerButton, PageHeader, Spinner, UserProfileMenu } from '@manacommunityapp/ui-kit';
+
+const nodApi = createNodApi({ portal: 'super-admin' });
+const nodProfile = NOD_PORTAL_PROFILES['super-admin'];
+const nodModules = [...listPortalNodModules('super-admin')];
 import { api, onUnauthorized } from './lib/api';
 import OverviewPage from './OverviewPage';
 import './index.css';
@@ -308,6 +312,17 @@ function PlatformWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         {isArchitectureRoute(activeItemId) ? <PlatformControlCenterPage pathname={pathname === '/admin/operations' ? '/architecture/operations' : pathname === '/platform/ops' || pathname === '/architecture/showcase' ? '/architecture' : pathname} onNavigate={(href) => navigate({ href })} /> : activeItemId === 'analytics' ? <PlatformAnalyticsPage pathname={pathname} onNavigate={(href) => navigate({ href })} /> : activeItemId === 'communities' ? <CommunitiesPage /> : activeItemId === 'organisations' ? <OrganizationsPage /> : activeItemId === 'directory' ? <DirectoryManagementPage /> : activeItemId === 'email-tools' ? <EmailToolsPage communityId={user.communityId} /> : activeItemId === 'pilot-kpis' ? <PilotKpisPage /> : activeItemId === 'payment-settings' ? <PaymentSettingsAnalyticsPage /> : activeItemId === 'verticals-admin' ? <VerticalAdminPage /> : activeItemId === 'client-migration' ? <ClientMigrationPage /> : activeItemId === 'cpn' ? <CpnNetworkPage /> : activeItemId === 'fresh-platform' ? <FreshPlatformPage /> : activeItemId === 'workforce' ? <WorkforcePage /> : activeItemId === 'education' ? <EducationSuperAdminPage /> : activeItemId === 'users' ? <UsersPage /> : activeItemId === 'role-templates' ? <RoleTemplatesPage /> : activeItemId === 'permissions' ? <PermissionsPage /> : activeItemId === 'subscriptions' ? <SubscriptionsPage /> : activeItemId === 'audit-logs' ? <AuditLogsPage /> : activeItemId === 'qa-control' ? <QualityControlPage /> : activeItemId === 'platform-ops' ? <PlatformResiliencePage /> : activeItemId === 'comms-provision' ? <PlatformCommsProvisionPage /> : activeItemId === 'settings' ? <PlatformSettingsPage /> : <OverviewPage onNavigate={(href) => navigate({ href })} />}
         </Suspense>
       </AppShell>
+      <NodModuleDrawerButton
+        variant="floating"
+        client={nodApi}
+        appId={nodProfile.id}
+        portalName={nodProfile.name}
+        skillName={nodProfile.skill}
+        activeModule={resolveNodModuleContext('super-admin', pathname)}
+        modules={nodModules}
+        reviewerName={user.fullName || user.email}
+        guardrails={nodProfile.guardrails}
+      />
     </PortalAccessProvider>
   );
 }
